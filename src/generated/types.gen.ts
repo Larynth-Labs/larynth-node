@@ -374,7 +374,7 @@ export type Assistant = {
     state: 'live' | 'paused' | 'draft' | 'archived';
     status: 'active' | 'archived';
     /**
-     * Always single_prompt until flows ship
+     * single_prompt, or flow for a flow agent
      */
     type: 'single_prompt' | 'flow';
     updated_at: string;
@@ -399,7 +399,7 @@ export type AssistantCoverageBand = {
 
 export type AssistantDraft = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     assistant_id: string;
@@ -469,6 +469,10 @@ export type AssistantDraft = {
     published_at?: string;
     revision: number;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -498,7 +502,11 @@ export type AssistantDraft = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -593,7 +601,7 @@ export type AssistantTool = {
 
 export type AssistantVersion = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     assistant_id: string;
@@ -650,6 +658,10 @@ export type AssistantVersion = {
     post_call?: PostCallSettings;
     published_at?: string;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -679,7 +691,11 @@ export type AssistantVersion = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -693,7 +709,7 @@ export type AssistantVersion = {
 
 export type AssistantVersionSpec = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     call_handling?: CallHandling;
@@ -741,6 +757,10 @@ export type AssistantVersionSpec = {
      */
     post_call?: PostCallSettings;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -770,7 +790,11 @@ export type AssistantVersionSpec = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -1148,6 +1172,10 @@ export type Call = {
     codec?: 'G722' | 'PCMU' | 'PCMA' | 'opus';
     contact_id?: string;
     /**
+     * Detail only: when the call content was permanently removed
+     */
+    content_removed_at?: string;
+    /**
      * Why the agent got this call: inside hours, after hours, a holiday, or forwarded because the owner line was busy or unanswered
      */
     coverage?: 'open' | 'after_hours' | 'holiday' | 'forwarded_busy' | 'forwarded_no_answer';
@@ -1171,7 +1199,7 @@ export type Call = {
      */
     latency?: CallLatency;
     mode: 'cascade' | 's2s';
-    not_billed_reason?: 'short_call' | 'spam' | 'blocked' | 'agent_paused';
+    not_billed_reason?: 'short_call' | 'spam' | 'blocked' | 'agent_paused' | 'failed';
     number_id?: string;
     opted_out: boolean;
     /**
@@ -1183,6 +1211,10 @@ export type Call = {
      * machine: a machine answered and no message was left; phone_menu: the agent could not get through a phone menu
      */
     outcome_label?: 'machine' | 'phone_menu';
+    /**
+     * Every line was busy when the call came in: how it ended
+     */
+    overflow?: 'answered' | 'forwarded' | 'busy_message' | 'abandoned';
     /**
      * Billed time of the live-takeover phone legs dialled to your phones, on top of billable_ms
      */
@@ -1196,6 +1228,10 @@ export type Call = {
      */
     price_micro?: number;
     /**
+     * Detail only: each switch to a backup provider during the call, in order
+     */
+    provider_fallbacks?: Array<ProviderFallback>;
+    /**
      * Detail only
      */
     quality?: CallQuality;
@@ -1203,6 +1239,10 @@ export type Call = {
      * Automatic call quality check score
      */
     quality_score?: number;
+    /**
+     * Time the caller waited on hold for a free line; not billed
+     */
+    queue_wait_ms?: number;
     /**
      * Detail only
      */
@@ -1213,6 +1253,18 @@ export type Call = {
     recording?: CallRecordingInfo;
     recording_allowed: boolean;
     recording_notice_played_at?: string;
+    /**
+     * Detail only: stored content was checked and sensitive data in it hidden
+     */
+    redacted?: boolean;
+    /**
+     * Detail only: categories checked and hidden in this call
+     */
+    redacted_categories?: Array<'card' | 'ssn' | 'dob' | 'bank' | 'gov_id'>;
+    /**
+     * Detail only: content is hidden until redaction finishes
+     */
+    redaction_pending?: boolean;
     /**
      * Caller sentiment from the post-call analysis, on every call
      */
@@ -1232,6 +1284,10 @@ export type Call = {
     tags: Array<string>;
     to_e164?: string;
     transfer?: CallTransfer;
+    /**
+     * Detail only: things the agent said it did that no tool result or booking backs up
+     */
+    unbacked_claims?: Array<CallUnbackedClaim>;
     updated_at: string;
     /**
      * True when the call came after hours, on a holiday or after the owner line was busy or unanswered
@@ -1334,6 +1390,10 @@ export type CallHandling = {
      * Low background sound the caller hears; never recorded. A key from GET /v1/catalog/ambient-sounds. Unset is off
      */
     ambient_sound?: string;
+    /**
+     * What happens when the agent says it booked, cancelled, saved, sent or transferred something no successful tool result backs. count only counts it, rewrite also swaps the reply for a safe line. Unset is count
+     */
+    claim_guard?: 'off' | 'count' | 'rewrite';
     /**
      * Key that ends a keypad entry. Unset is #
      */
@@ -1452,7 +1512,7 @@ export type CallReceipt = {
     free_under_ms: number;
     ledger_transaction_id?: string;
     lines: Array<CallReceiptLine>;
-    not_billed_reason?: 'short_call' | 'spam' | 'blocked' | 'agent_paused';
+    not_billed_reason?: 'short_call' | 'spam' | 'blocked' | 'agent_paused' | 'failed';
     rounding: 'started_minute';
     settled_at?: string;
     total_micro: number;
@@ -1485,7 +1545,7 @@ export type CallReceiptLine = {
 export type CallRecordingInfo = {
     deleted_at?: string;
     deleted_by_name?: string;
-    deleted_reason?: 'retention' | 'user' | 'data_request' | 'key_destroyed';
+    deleted_reason?: 'retention' | 'user' | 'data_request' | 'key_destroyed' | 'content_removed';
     id: string;
     /**
      * Playable lanes of the call recording
@@ -1567,6 +1627,17 @@ export type CallTurn = {
     tts_ttfb_ms?: number;
     turn_index: number;
     user_text?: string;
+};
+
+export type CallUnbackedClaim = {
+    claimed: 'booked' | 'scheduled' | 'cancelled' | 'saved' | 'sent' | 'transferred';
+    issue_id: string;
+    /**
+     * What the agent said; dropped when the transcript retention passes
+     */
+    quote?: string;
+    reason: 'no_tool' | 'tool_failed' | 'no_record';
+    turn: number;
 };
 
 export type CallerBlockRef = {
@@ -1937,6 +2008,9 @@ export type CatalogModel = {
 };
 
 export type CatalogVoice = {
+    /**
+     * Provider facts such as gender (male, female, neutral) and accent when known
+     */
     attributes: {
         [key: string]: unknown;
     };
@@ -1944,7 +2018,10 @@ export type CatalogVoice = {
      * Plain description written by Larynth
      */
     description?: string;
-    id: string;
+    /**
+     * Unset when the voice was fetched live from the provider and is not in the catalog
+     */
+    id?: string;
     language: string;
     /**
      * Languages the voice speaks well; the first is its main language
@@ -2008,7 +2085,7 @@ export type CompareResult = {
     price: ComparePrice;
     sections: Array<CompareSection>;
     /**
-     * Reserved; null until simulations ship
+     * Latest practice run for this version; null when it was never practiced
      */
     simulations: SimulationsSummary;
     to_version: number;
@@ -2109,14 +2186,22 @@ export type Contact = {
         [key: string]: unknown;
     };
     callable?: ContactCallable;
+    company?: string;
     consent_summary?: 'written' | 'express' | 'none' | 'opted_out';
     country?: string;
     created_at: string;
+    /**
+     * attributes without email, company and notes
+     */
+    custom_fields?: {
+        [key: string]: unknown;
+    };
     /**
      * On createContact this is the check made at creation
      */
     dnc?: ContactDnc;
     e164: string;
+    email?: string;
     first_name?: string;
     id: string;
     import_id?: string;
@@ -2126,6 +2211,7 @@ export type Contact = {
      * First and last name joined; empty when unknown
      */
     name?: string;
+    notes?: string;
     region?: string;
     region_resolved?: string;
     /**
@@ -2272,6 +2358,40 @@ export type ConversationTool = {
         [key: string]: unknown;
     };
     status: 'ok' | 'error' | 'timeout';
+};
+
+export type CostPerAnsweredCall = {
+    /**
+     * Agents with charges or answered calls, highest charge first; at most 100
+     */
+    agents: Array<CostPerCallRow>;
+    from: string;
+    timezone: string;
+    to: string;
+    totals: CostPerCallRow;
+};
+
+export type CostPerCallRow = {
+    /**
+     * Calls with a person on the line among the calls charged in the period: inbound answered and not free (short, spam, blocked and paused calls are free), outbound answered with any verdict except voicemail, carrier voicemail, IVR, screener, fax or SIT; no verdict counts as answered
+     */
+    answered_calls: number;
+    /**
+     * Settled call charges of the period; web tests and simulations excluded
+     */
+    charge_micro: number;
+    /**
+     * charge_micro divided by answered_calls, rounded to the nearest micro-USD; null when no call was answered
+     */
+    cost_micro: number | null;
+    /**
+     * Agent id, or none for calls without an agent; total for the whole workspace
+     */
+    key: string;
+    /**
+     * Agent name
+     */
+    label?: string;
 };
 
 export type CreateAssistantRequest = {
@@ -2432,7 +2552,19 @@ export type CreateKnowledgeFaqSourceRequest = {
 };
 
 export type CreatePracticeRunInputBody = {
+    /**
+     * Only text is available; voice returns practice_run.mode_unavailable
+     */
+    mode?: 'text' | 'voice';
+    /**
+     * Run only the required practice calls
+     */
+    required_only?: boolean;
     target?: 'draft' | 'version';
+    /**
+     * publish marks the run as the check before publishing the draft
+     */
+    trigger?: 'manual' | 'publish';
     /**
      * With target version; unset is the published version
      */
@@ -2493,8 +2625,16 @@ export type CreateWebhookReplayRequest = {
 };
 
 export type CreateWebhookRequest = {
+    /**
+     * Deliver only events of these agents; omit for every agent
+     */
+    assistant_ids?: Array<string>;
     description?: string;
-    event_types: Array<'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
+    /**
+     * Event types to deliver, or ["*"] for every event
+     */
+    event_types: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
+    metadata?: WebhookMetadata;
     url: string;
 };
 
@@ -2994,10 +3134,92 @@ export type ImportProblem = {
     value_masked: string;
 };
 
+export type InboxAction = {
+    disabled: boolean;
+    key: 'call_back_phone' | 'call_back_agent' | 'forward' | 'snooze' | 'done' | 'open_call' | 'teach' | 'see_calls' | 'review_campaign' | 'resume_campaign' | 'top_up' | 'approve' | 'reject' | 'confirm' | 'decline' | 'reconnect' | 'open_tool' | 'review_tool' | 'open_agent';
+    reason?: 'role' | 'outbound_locked';
+};
+
+export type InboxCaller = {
+    at: string;
+    e164: string;
+    name?: string;
+    reason: 'carrier_dropped' | 'rang_out';
+};
+
+export type InboxContact = {
+    e164?: string;
+    name?: string;
+};
+
+export type InboxDone = {
+    at: string;
+    by_name?: string;
+    by_user_id?: string;
+    via: 'manual' | 'auto';
+};
+
+export type InboxItem = {
+    actions: Array<InboxAction>;
+    assigned_to?: InboxUser;
+    assistant_id?: string;
+    call_id?: string;
+    campaign_id?: string;
+    contact?: InboxContact;
+    created_at: string;
+    done?: InboxDone;
+    due_by?: string;
+    group: 'customers' | 'running';
+    id: string;
+    kind: 'callback' | 'message' | 'teach' | 'dropped_callers' | 'campaign_paused' | 'balance_runway' | 'spending_request' | 'customer_alert' | 'booking_confirm' | 'integration_disconnected' | 'tool_disconnected' | 'tool_changed' | 'booking_changed';
+    note?: string;
+    params: InboxParams;
+    snoozed_until?: string;
+    spending_request_id?: string;
+    state: 'open' | 'done' | 'snoozed';
+    tone: 'accent' | 'neutral' | 'warn' | 'stop';
+    updated_at: string;
+};
+
+export type InboxParams = {
+    alert?: 'missed_calls_spike' | 'transfers_failing' | 'tool_failing';
+    balance_micro?: number;
+    /**
+     * booking_confirm: the booking to confirm or decline; booking_changed: the booking changed by phone
+     */
+    booking_id?: string;
+    /**
+     * As the caller said it, for example "before 10"
+     */
+    callback_by?: string;
+    callers?: Array<InboxCaller>;
+    campaign_name?: string;
+    opt_outs?: number;
+    pause_reason?: string;
+    pending_calls?: number;
+    question?: string;
+    request_amount_micro?: number;
+    request_kind?: 'number_purchase' | 'campaign_launch';
+    runway_days?: number;
+    snippet?: InboxSnippet;
+    summary?: string;
+    /**
+     * tool_disconnected and tool_changed: the workspace or MCP tool
+     */
+    tool_id?: string;
+    tool_kind?: 'workspace_http' | 'mcp';
+    tool_name?: string;
+};
+
 export type InboxSnippet = {
     at_ms: number;
     speaker: 'caller' | 'agent' | 'staff';
     text: string;
+};
+
+export type InboxUser = {
+    name: string;
+    user_id: string;
 };
 
 export type InstructionsDiff = {
@@ -3010,11 +3232,23 @@ export type InstructionsDiff = {
 };
 
 export type IntegrationProvider = {
+    /**
+     * whether bookings can wait for the owner's approval
+     */
+    approval_supported: boolean;
     auth: 'oauth' | 'api_key';
+    /**
+     * false while the platform has no client credentials for an OAuth provider
+     */
+    configured: boolean;
     display_name: string;
     id: string;
     kind: 'google_calendar' | 'cal_com' | 'outlook_calendar' | 'calendly';
     logo_key: string;
+    /**
+     * what a connection of this provider exposes for booking
+     */
+    resource_kind: 'calendar' | 'event_type';
     status: 'enabled' | 'disabled';
 };
 
@@ -3059,7 +3293,7 @@ export type Issue = {
      * Higher is worse; the board is sorted by it
      */
     impact: number;
-    kind: 'knowledge_gap' | 'missed_booking' | 'said_not_done' | 'tool_error' | 'transfer_failed' | 'no_person_available' | 'caller_hung_up' | 'unresolved_call' | 'test_failed' | 'reported';
+    kind: 'knowledge_gap' | 'missed_booking' | 'said_not_done' | 'tool_error' | 'transfer_failed' | 'no_person_available' | 'caller_hung_up' | 'unresolved_call' | 'test_failed' | 'reported' | 'unbacked_claim';
     last_seen_at: string;
     latest?: IssueLatest;
     occurrences: number;
@@ -3452,6 +3686,10 @@ export type ListIntegrationProvider = {
     data: Array<IntegrationProvider>;
 };
 
+export type ListLiveModel = {
+    data: Array<LiveModel>;
+};
+
 export type ListMcpServer = {
     data: Array<McpServer>;
 };
@@ -3508,6 +3746,56 @@ export type LiveCallSupervisor = {
 export type LiveCalls = {
     concurrency: Concurrency;
     data: Array<LiveCall>;
+};
+
+export type LiveModel = {
+    /**
+     * Values s2s_params.audio_format accepts; g711_ulaw means the provider takes phone audio as is
+     */
+    audio_formats: Array<string>;
+    /**
+     * The call-minute rate for live mode, after any launch price
+     */
+    base_micro_per_min: number;
+    currency: 'USD';
+    default_audio_format?: string;
+    /**
+     * Voice key used when s2s_params.voice is unset; GET /v1/catalog/voices?model_id= lists the others
+     */
+    default_voice?: string;
+    display_name: string;
+    /**
+     * Flow agents can run on this model
+     */
+    flows_live: boolean;
+    id: string;
+    /**
+     * The live model new agents start with
+     */
+    is_default: boolean;
+    /**
+     * Empty means the model detects the language itself
+     */
+    languages: Array<string>;
+    model_key: string;
+    /**
+     * Added to the call-minute rate for this model; 0 when it bills at the normal rate
+     */
+    premium_micro_per_min: number;
+    /**
+     * Stable provider key, for the provider logo
+     */
+    provider_key: string;
+    provider_name: string;
+    retires_on?: string;
+    /**
+     * Price per started minute billing charges for this model
+     */
+    total_micro_per_min: number;
+    /**
+     * Typical time to first audio, from the model's catalog hints; unset when unknown
+     */
+    typical_latency_ms?: number;
 };
 
 export type McpAuth = {
@@ -3577,6 +3865,60 @@ export type McpToolPrevious = {
     upstream_description?: string;
 };
 
+export type Me = {
+    /**
+     * API key callers only: the public key id from lx_<key_id>_<secret>
+     */
+    key_id?: string;
+    /**
+     * API key callers only
+     */
+    key_name?: string;
+    memberships: Array<WorkspaceSummary>;
+    operator: boolean;
+    /**
+     * Actions allowed in this workspace
+     */
+    permissions: Array<string>;
+    prompts: MePrompts;
+    /**
+     * API key callers only
+     */
+    scopes?: Array<string>;
+    session: MeSession;
+    /**
+     * The workspace of the session or API key
+     */
+    tenant_id?: string;
+    tenant_name?: string;
+    user: User;
+    /**
+     * Workspace of this session; absent before a workspace exists
+     */
+    workspace?: WorkspaceSummary;
+};
+
+export type MePrompts = {
+    /**
+     * Owners and Admins without two-step
+     */
+    mfa_setup: boolean;
+    /**
+     * The current Terms or Privacy Policy has not been accepted
+     */
+    terms_update: boolean;
+};
+
+export type MeSession = {
+    authenticated_at: string;
+    id: string;
+    mfa_satisfied: boolean;
+    /**
+     * Until when re-authenticated operations need no new check
+     */
+    reauth_until?: string;
+};
+
 export type MonthlySpendLimit = {
     alert_at_pct: Array<number>;
     budget_micro?: number;
@@ -3627,6 +3969,10 @@ export type Number = {
     id: string;
     kind?: 'local' | 'toll_free';
     label?: string;
+    /**
+     * Published agent version that answers this number now; absent when the number routes elsewhere or the agent is unpublished
+     */
+    live_agent?: NumberLiveAgent;
     monthly_price_micro: number;
     next_renewal_at?: string;
     purchased_at?: string;
@@ -3672,6 +4018,13 @@ export type NumberBranded = {
 export type NumberCnam = {
     name?: string;
     status: 'none' | 'pending' | 'registered' | 'failed' | 'unsupported';
+};
+
+export type NumberLiveAgent = {
+    assistant_id: string;
+    published_at?: string;
+    version: number;
+    version_id: string;
 };
 
 export type NumberRef = {
@@ -3885,14 +4238,6 @@ export type PageCatalogModel = {
     next_cursor: string | null;
 };
 
-export type PageCatalogVoice = {
-    data: Array<CatalogVoice>;
-    /**
-     * Cursor for the next page; null on the last page
-     */
-    next_cursor: string | null;
-};
-
 export type PageComplianceDecision = {
     data: Array<ComplianceDecision>;
     /**
@@ -3927,6 +4272,14 @@ export type PageDncEntry = {
 
 export type PageDncCheck = {
     data: Array<DncCheck>;
+    /**
+     * Cursor for the next page; null on the last page
+     */
+    next_cursor: string | null;
+};
+
+export type PageInboxItem = {
+    data: Array<InboxItem>;
     /**
      * Cursor for the next page; null on the last page
      */
@@ -4203,9 +4556,9 @@ export type PracticeCheck = {
      */
     tool?: string;
     /**
-     * said and not_said look for a phrase in the agent's lines, tool_called and tool_not_called look at the tools it used, tool_args_not_contain passes when the arguments of the tool named in tool never contain the text, judge asks a model whether the statement holds
+     * said and not_said look for a phrase in the agent's lines, tool_called and tool_not_called look at the tools it used, tool_args_not_contain passes when the arguments of the tool named in tool never contain the text, judge asks a model whether the statement holds and must quote the call as evidence, transferred passes when the agent transferred the call (text is unused; send -), outcome_is passes when the call ended with the outcome named in text (booked_appointment, rescheduled, answered_question, message_taken or no_resolution)
      */
-    type: 'said' | 'not_said' | 'tool_called' | 'tool_not_called' | 'tool_args_not_contain' | 'judge';
+    type: 'said' | 'not_said' | 'tool_called' | 'tool_not_called' | 'tool_args_not_contain' | 'judge' | 'transferred' | 'outcome_is';
 };
 
 export type PracticeCheckResult = {
@@ -4216,6 +4569,12 @@ export type PracticeCheckResult = {
     key: string;
     label: string;
     passed: boolean;
+};
+
+export type PracticeEstimate = {
+    attempts: number;
+    billable_micro: number;
+    free_left: number;
 };
 
 export type PracticeResult = {
@@ -4236,12 +4595,22 @@ export type PracticeRun = {
     assistant_id: string;
     attempts: number;
     created_at: string;
+    /**
+     * Why an errored run stopped, when known: practice_run.insufficient_balance means the balance could not cover the next attempt
+     */
+    error_code?: 'practice_run.insufficient_balance';
+    /**
+     * Only on the response that creates the run: attempts, free attempts left this month and the cost of the rest
+     */
+    estimate?: PracticeEstimate;
     finished_at?: string;
     id: string;
+    required_only: boolean;
     started_at?: string;
     state: 'queued' | 'running' | 'done' | 'error';
     target: 'draft' | 'version';
     totals: PracticeTotals;
+    trigger: 'manual' | 'publish';
     version: number;
 };
 
@@ -4249,13 +4618,23 @@ export type PracticeRunDetail = {
     assistant_id: string;
     attempts: number;
     created_at: string;
+    /**
+     * Why an errored run stopped, when known: practice_run.insufficient_balance means the balance could not cover the next attempt
+     */
+    error_code?: 'practice_run.insufficient_balance';
+    /**
+     * Only on the response that creates the run: attempts, free attempts left this month and the cost of the rest
+     */
+    estimate?: PracticeEstimate;
     finished_at?: string;
     id: string;
+    required_only: boolean;
     started_at?: string;
     state: 'queued' | 'running' | 'done' | 'error';
     target: 'draft' | 'version';
     tests: Array<PracticeTestOutcome>;
     totals: PracticeTotals;
+    trigger: 'manual' | 'publish';
     version: number;
 };
 
@@ -4296,7 +4675,19 @@ export type PracticeTest = {
      */
     must: Array<PracticeCheck>;
     name: string;
-    source: 'starter' | 'custom';
+    /**
+     * A required practice call must pass before the agent can be published from the dashboard
+     */
+    required: boolean;
+    source: 'starter' | 'custom' | 'from_call';
+    /**
+     * The call this practice call was made from
+     */
+    source_call_id?: string;
+    /**
+     * How the caller behaves
+     */
+    traits: Array<string>;
     updated_at: string;
     /**
      * What they want
@@ -4315,6 +4706,43 @@ export type PracticeTestBody = {
     caller_e164?: string;
     must: Array<PracticeCheck>;
     name: string;
+    /**
+     * Must pass before the agent can be published from the dashboard
+     */
+    required?: boolean;
+    /**
+     * The call this practice call was drafted from; sets source to from_call
+     */
+    source_call_id?: string;
+    /**
+     * How the caller behaves, at most 3
+     */
+    traits?: Array<'in_a_hurry' | 'changes_mind' | 'vague' | 'upset' | 'asks_for_person' | 'off_topic'>;
+    wants: string;
+    who: string;
+};
+
+export type PracticeTestDraft = {
+    assistant_id: string;
+    /**
+     * The number the agent sees as the caller, in E.164. Only test numbers are allowed: +1, an optional area code, then 555 01 and two digits
+     */
+    caller_e164?: string;
+    must: Array<PracticeCheck>;
+    name: string;
+    /**
+     * Must pass before the agent can be published from the dashboard
+     */
+    required?: boolean;
+    source: 'from_call';
+    /**
+     * The call this practice call was drafted from; sets source to from_call
+     */
+    source_call_id?: string;
+    /**
+     * How the caller behaves, at most 3
+     */
+    traits?: Array<'in_a_hurry' | 'changes_mind' | 'vague' | 'upset' | 'asks_for_person' | 'off_topic'>;
     wants: string;
     who: string;
 };
@@ -4371,6 +4799,29 @@ export type PracticeTotals = {
 export type PracticeTurn = {
     speaker: 'caller' | 'agent';
     text: string;
+};
+
+export type PracticeUsage = {
+    /**
+     * Attempts charged this month
+     */
+    attempts_billed: number;
+    /**
+     * Free attempts each month
+     */
+    attempts_free: number;
+    /**
+     * Practice call attempts that finished this month
+     */
+    attempts_used: number;
+    /**
+     * Month in the workspace time zone, YYYY-MM
+     */
+    month: string;
+    /**
+     * Charge per attempt after the free ones, in micro-USD
+     */
+    price_per_attempt_micro: number;
 };
 
 export type PreflightCheck = {
@@ -4474,6 +4925,10 @@ export type Problem = {
      */
     period?: 'daily' | 'monthly';
     /**
+     * The practice run that blocked the publish, unset when there was none (publish.practice_failed)
+     */
+    practice_run_id?: string;
+    /**
      * Machine-readable cause (tools.url_blocked, mcp.discovery_failed)
      */
     reason?: string;
@@ -4516,8 +4971,44 @@ export type Pronunciation = {
     word: string;
 };
 
+export type ProviderFallback = {
+    /**
+     * Offset from the start of the call
+     */
+    at_ms: number;
+    /**
+     * Display name of the provider the call left
+     */
+    from: string;
+    /**
+     * Catalog key of that provider
+     */
+    from_key: string;
+    kind: 'stt' | 'llm' | 'tts' | 's2s';
+    /**
+     * Error class that caused the switch, such as timeout, stall, unavailable, rate_limited or quota
+     */
+    reason: string;
+    /**
+     * Display name of the backup provider
+     */
+    to: string;
+    /**
+     * Catalog key of the backup provider
+     */
+    to_key: string;
+};
+
 export type PublishAssistantVersionRequest = {
     note?: string;
+    /**
+     * Publish although a required practice call did not pass; logged in the audit trail
+     */
+    override_reason?: string;
+    /**
+     * The finished publish-trigger practice run for this draft revision; required from the dashboard when the agent has required practice calls
+     */
+    practice_run_id?: string;
 };
 
 export type PublishResult = {
@@ -4535,10 +5026,10 @@ export type Rate = {
     effective_from: string;
     effective_to?: string;
     id: string;
-    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check';
+    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check' | 'widget_minute' | 'simulation_attempt';
     mode?: 'cascade' | 's2s';
     /**
-     * Per minute for the *_minute and premium kinds, per month for number_month*, branded_brand_month, per display for branded_call, per number checked for rnd_check
+     * Per minute for the *_minute and premium kinds, per month for number_month*, branded_brand_month, per display for branded_call, per number checked for rnd_check, per attempt for simulation_attempt
      */
     price_micro: number;
     /**
@@ -4581,7 +5072,7 @@ export type RateCardLine = {
      */
     provider_label?: string;
     rounding: 'started_minute' | 'none';
-    unit: 'per_minute' | 'per_month' | 'per_display' | 'free' | 'at_cost';
+    unit: 'per_minute' | 'per_month' | 'per_display' | 'per_attempt' | 'free' | 'at_cost';
 };
 
 export type Recording = {
@@ -4590,7 +5081,7 @@ export type Recording = {
     created_at: string;
     deleted_at?: string;
     deleted_by_name?: string;
-    deleted_reason?: 'retention' | 'user' | 'data_request' | 'key_destroyed';
+    deleted_reason?: 'retention' | 'user' | 'data_request' | 'key_destroyed' | 'content_removed';
     dropped?: number;
     format: string;
     frames?: number;
@@ -4790,7 +5281,7 @@ export type StatementLine = {
      */
     balance_after_micro: number;
     id: string;
-    kind: 'free_credit' | 'top_up' | 'auto_top_up' | 'bundle_purchase' | 'bundle_conversion' | 'calls' | 'number_rental' | 'branded_fee' | 'refund' | 'dispute' | 'adjustment' | 'rnd_checks';
+    kind: 'free_credit' | 'top_up' | 'auto_top_up' | 'bundle_purchase' | 'bundle_conversion' | 'calls' | 'number_rental' | 'branded_fee' | 'refund' | 'dispute' | 'adjustment' | 'rnd_checks' | 'simulations';
     /**
      * Day in the workspace time zone
      */
@@ -4816,6 +5307,7 @@ export type StatementLinePage = {
 };
 
 export type StatementLineParams = {
+    attempts?: number;
     bundle_key?: string;
     calls?: number;
     e164?: string;
@@ -5125,15 +5617,46 @@ export type UpdatePracticeTestInputBody = {
     caller_e164?: string;
     must?: Array<PracticeCheck>;
     name?: string;
+    required?: boolean;
+    /**
+     * Replaces the traits; an empty list clears them
+     */
+    traits?: Array<'in_a_hurry' | 'changes_mind' | 'vague' | 'upset' | 'asks_for_person' | 'off_topic'>;
     wants?: string;
     who?: string;
 };
 
 export type UpdateWebhookRequest = {
     description?: string;
-    event_types?: Array<'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
+    /**
+     * Event types to deliver, or ["*"] for every event
+     */
+    event_types?: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
     status?: 'active' | 'disabled';
     url?: string;
+};
+
+export type UpsertContactByPhoneRequest = {
+    company?: string;
+    /**
+     * Merged into the existing custom fields; a null value removes the key. At most 40 fields per contact, 500 characters each
+     */
+    custom_fields?: {
+        [key: string]: unknown;
+    };
+    email?: string;
+    first_name?: string;
+    last_name?: string;
+    notes?: string;
+    /**
+     * Replaces the tags when present
+     */
+    tags?: Array<string>;
+};
+
+export type UpsertContactByPhoneResult = {
+    contact: Contact;
+    created: boolean;
 };
 
 export type Usage = {
@@ -5162,6 +5685,7 @@ export type UsageLines = {
     number_micro: number;
     premium_micro: number;
     simulation_micro: number;
+    widget_micro: number;
 };
 
 export type UsageRow = {
@@ -5188,7 +5712,17 @@ export type UsageRow = {
     /**
      * Billing unit of the row; omitted when the row mixes units
      */
-    unit?: 'minute' | 'number_month' | 'call' | 'brand_month' | 'number_check';
+    unit?: 'minute' | 'number_month' | 'call' | 'brand_month' | 'number_check' | 'attempt';
+};
+
+export type User = {
+    created_at: string;
+    email: string;
+    id: string;
+    last_login_at?: string;
+    locale?: string;
+    mfa_enabled: boolean;
+    name?: string;
 };
 
 export type ValidateAssistantFlowRequest = {
@@ -5208,6 +5742,19 @@ export type Vocabulary = {
      * How to say words in generated speech; transcripts keep the written word
      */
     pronunciations?: Array<Pronunciation>;
+};
+
+export type VoicePage = {
+    items: Array<CatalogVoice>;
+    /**
+     * Cursor for the next page; null on the last page
+     */
+    next_cursor: string | null;
+};
+
+export type VoiceRef = {
+    provider_key: string;
+    voice_key: string;
 };
 
 export type WebCall = {
@@ -5246,6 +5793,10 @@ export type WebhookDelivery = {
 };
 
 export type WebhookEndpoint = {
+    /**
+     * When not empty, only events of these agents are delivered
+     */
+    assistant_ids: Array<string>;
     consecutive_failures: number;
     created_at: string;
     description?: string;
@@ -5257,6 +5808,10 @@ export type WebhookEndpoint = {
      * Last 4 characters of the current signing secret
      */
     secret_hint?: string;
+    /**
+     * The integration that manages this endpoint; absent for endpoints created by hand
+     */
+    source?: 'zapier' | 'make' | 'n8n';
     stats_24h: WebhookStats;
     status: 'active' | 'disabled';
     updated_at: string;
@@ -5264,6 +5819,10 @@ export type WebhookEndpoint = {
 };
 
 export type WebhookEndpointWithSecret = {
+    /**
+     * When not empty, only events of these agents are delivered
+     */
+    assistant_ids: Array<string>;
     consecutive_failures: number;
     created_at: string;
     description?: string;
@@ -5279,10 +5838,29 @@ export type WebhookEndpointWithSecret = {
      * Last 4 characters of the current signing secret
      */
     secret_hint?: string;
+    /**
+     * The integration that manages this endpoint; absent for endpoints created by hand
+     */
+    source?: 'zapier' | 'make' | 'n8n';
     stats_24h: WebhookStats;
     status: 'active' | 'disabled';
     updated_at: string;
     url: string;
+};
+
+export type WebhookEnvelope = {
+    api_version: string;
+    created_at: string;
+    data: {
+        [key: string]: unknown;
+    };
+    id: string;
+    tenant_id: string;
+    /**
+     * Same as created_at
+     */
+    timestamp: string;
+    type: string;
 };
 
 export type WebhookEventCatalogue = {
@@ -5313,6 +5891,13 @@ export type WebhookMessage = {
     redelivered_by_name?: string;
     status: 'pending' | 'retrying' | 'delivered' | 'failed';
     test: boolean;
+};
+
+export type WebhookMetadata = {
+    /**
+     * Set by the Zapier, Make and n8n apps so the dashboard can label the endpoint
+     */
+    source?: 'zapier' | 'make' | 'n8n';
 };
 
 export type WebhookReplay = {
@@ -5347,6 +5932,24 @@ export type WebhookTestResult = {
     event_id: string;
     response_code?: number;
     response_ms?: number;
+};
+
+export type WorkspaceSummary = {
+    /**
+     * API base URL of the workspace's home region
+     */
+    api_base: string;
+    id: string;
+    last_used_at?: string;
+    /**
+     * Hosted MCP server of the workspace's home region
+     */
+    mcp_url?: string;
+    name: string;
+    region: 'us' | 'eu' | 'apac';
+    require_mfa: boolean;
+    role: 'owner' | 'admin' | 'member' | 'viewer';
+    status: 'active' | 'suspended';
 };
 
 export type WorkspaceTool = {
@@ -5508,7 +6111,7 @@ export type WorkspaceToolInput = {
 
 export type AssistantDraftWritable = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     assistant_id: string;
@@ -5578,6 +6181,10 @@ export type AssistantDraftWritable = {
     published_at?: string;
     revision: number;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -5607,7 +6214,11 @@ export type AssistantDraftWritable = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -5663,7 +6274,7 @@ export type AssistantToolWritable = {
 
 export type AssistantVersionWritable = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     assistant_id: string;
@@ -5720,6 +6331,10 @@ export type AssistantVersionWritable = {
     post_call?: PostCallSettings;
     published_at?: string;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -5749,7 +6364,11 @@ export type AssistantVersionWritable = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -5763,7 +6382,7 @@ export type AssistantVersionWritable = {
 
 export type AssistantVersionSpecWritable = {
     /**
-     * Unset is single_prompt; flow needs mode cascade
+     * Unset is single_prompt; a flow on mode s2s publishes only on a live model with flows_live
      */
     agent_type?: 'single_prompt' | 'flow';
     call_handling?: CallHandling;
@@ -5811,6 +6430,10 @@ export type AssistantVersionSpecWritable = {
      */
     post_call?: PostCallSettings;
     /**
+     * Live models tried in order when the s2s model fails to start or drops mid-call
+     */
+    s2s_fallback_model_ids?: Array<string>;
+    /**
      * Required for s2s
      */
     s2s_model_id?: string;
@@ -5840,7 +6463,11 @@ export type AssistantVersionSpecWritable = {
         [key: string]: unknown;
     };
     /**
-     * Required for cascade
+     * A voice of the TTS model's provider by provider voice id, for a voice that is not in the catalog; looked up at the provider when the version is created. Ignored when tts_voice_id is set
+     */
+    tts_voice?: VoiceRef;
+    /**
+     * Required for cascade unless tts_voice is given
      */
     tts_voice_id?: string;
     /**
@@ -5876,6 +6503,10 @@ export type NumberWritable = {
     id: string;
     kind?: 'local' | 'toll_free';
     label?: string;
+    /**
+     * Published agent version that answers this number now; absent when the number routes elsewhere or the agent is unpublished
+     */
+    live_agent?: NumberLiveAgent;
     monthly_price_micro: number;
     next_renewal_at?: string;
     purchased_at?: string;
@@ -7656,6 +8287,10 @@ export type CreatePracticeRunErrors = {
      */
     401: Problem;
     /**
+     * Payment Required
+     */
+    402: Problem;
+    /**
      * Forbidden
      */
     403: Problem;
@@ -8723,6 +9358,64 @@ export type ListBundlesResponses = {
 };
 
 export type ListBundlesResponse = ListBundlesResponses[keyof ListBundlesResponses];
+
+export type GetCostPerAnsweredCallData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * First local day; at most 366 days before to
+         */
+        from?: string;
+        /**
+         * Last local day
+         */
+        to?: string;
+        /**
+         * Instead of from and to: this_month, last_7_days, last_30_days or month:YYYY-MM
+         */
+        period?: string;
+    };
+    url: '/v1/billing/cost-per-answered-call';
+};
+
+export type GetCostPerAnsweredCallErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetCostPerAnsweredCallError = GetCostPerAnsweredCallErrors[keyof GetCostPerAnsweredCallErrors];
+
+export type GetCostPerAnsweredCallResponses = {
+    /**
+     * OK
+     */
+    200: CostPerAnsweredCall;
+};
+
+export type GetCostPerAnsweredCallResponse = GetCostPerAnsweredCallResponses[keyof GetCostPerAnsweredCallResponses];
 
 export type ListLedgerData = {
     body?: never;
@@ -10775,6 +11468,64 @@ export type GetCallFlowEventsResponses = {
 
 export type GetCallFlowEventsResponse = GetCallFlowEventsResponses[keyof GetCallFlowEventsResponses];
 
+export type DraftPracticeTestFromCallData = {
+    body?: never;
+    path: {
+        /**
+         * <cell>_<ULID>
+         */
+        call_id: string;
+    };
+    query?: never;
+    url: '/v1/calls/{call_id}/practice-test';
+};
+
+export type DraftPracticeTestFromCallErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DraftPracticeTestFromCallError = DraftPracticeTestFromCallErrors[keyof DraftPracticeTestFromCallErrors];
+
+export type DraftPracticeTestFromCallResponses = {
+    /**
+     * OK
+     */
+    200: PracticeTestDraft;
+};
+
+export type DraftPracticeTestFromCallResponse = DraftPracticeTestFromCallResponses[keyof DraftPracticeTestFromCallResponses];
+
 export type GetCallRecordingAudioData = {
     body?: never;
     headers?: {
@@ -12226,6 +12977,60 @@ export type ListCatalogLanguagesResponses = {
 
 export type ListCatalogLanguagesResponse = ListCatalogLanguagesResponses[keyof ListCatalogLanguagesResponses];
 
+export type ListLiveModelsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Call direction the prices are for
+         */
+        direction?: 'inbound' | 'outbound' | 'web_test';
+        /**
+         * Only models that speak this language
+         */
+        language?: string;
+    };
+    url: '/v1/catalog/live-models';
+};
+
+export type ListLiveModelsErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListLiveModelsError = ListLiveModelsErrors[keyof ListLiveModelsErrors];
+
+export type ListLiveModelsResponses = {
+    /**
+     * OK
+     */
+    200: ListLiveModel;
+};
+
+export type ListLiveModelsResponse = ListLiveModelsResponses[keyof ListLiveModelsResponses];
+
 export type ListCatalogModelsData = {
     body?: never;
     path?: never;
@@ -12453,15 +13258,30 @@ export type ListCatalogVoicesData = {
     path?: never;
     query?: {
         /**
+         * Only voices of this provider
+         */
+        provider_key?: string;
+        /**
+         * Only voices usable with this TTS model
+         */
+        model_id?: string;
+        /**
+         * Case-insensitive search over name, description and tags
+         */
+        q?: string;
+        /**
+         * Voices that speak this language; a region suffix is ignored
+         */
+        language?: string;
+        gender?: 'male' | 'female' | 'neutral';
+        /**
          * Page size
          */
         limit?: number;
         /**
          * Opaque cursor from next_cursor of the previous page
          */
-        after?: string;
-        model_id?: string;
-        language?: string;
+        cursor?: string;
     };
     url: '/v1/catalog/voices';
 };
@@ -12499,10 +13319,59 @@ export type ListCatalogVoicesResponses = {
     /**
      * OK
      */
-    200: PageCatalogVoice;
+    200: VoicePage;
 };
 
 export type ListCatalogVoicesResponse = ListCatalogVoicesResponses[keyof ListCatalogVoicesResponses];
+
+export type LookupCatalogVoiceData = {
+    body: VoiceRef;
+    path?: never;
+    query?: never;
+    url: '/v1/catalog/voices/lookup';
+};
+
+export type LookupCatalogVoiceErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type LookupCatalogVoiceError = LookupCatalogVoiceErrors[keyof LookupCatalogVoiceErrors];
+
+export type LookupCatalogVoiceResponses = {
+    /**
+     * OK
+     */
+    200: CatalogVoice;
+};
+
+export type LookupCatalogVoiceResponse = LookupCatalogVoiceResponses[keyof LookupCatalogVoiceResponses];
 
 export type GetCallingRulesData = {
     body?: never;
@@ -13105,6 +13974,10 @@ export type ListContactsData = {
         after?: string;
         e164?: string;
         /**
+         * Same as e164; send the plus sign as %2B
+         */
+        phone?: string;
+        /**
          * Name, at least 3 digits of the number, or a tag
          */
         q?: string;
@@ -13259,6 +14132,64 @@ export type BulkUpdateContactsResponses = {
 };
 
 export type BulkUpdateContactsResponse = BulkUpdateContactsResponses[keyof BulkUpdateContactsResponses];
+
+export type UpsertContactByPhoneData = {
+    body: UpsertContactByPhoneRequest;
+    path: {
+        /**
+         * E.164 number; the plus sign may be sent as %2B
+         */
+        e164: string;
+    };
+    query?: never;
+    url: '/v1/contacts/by-phone/{e164}';
+};
+
+export type UpsertContactByPhoneErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type UpsertContactByPhoneError = UpsertContactByPhoneErrors[keyof UpsertContactByPhoneErrors];
+
+export type UpsertContactByPhoneResponses = {
+    /**
+     * OK
+     */
+    200: UpsertContactByPhoneResult;
+};
+
+export type UpsertContactByPhoneResponse = UpsertContactByPhoneResponses[keyof UpsertContactByPhoneResponses];
 
 export type ListContactImportsData = {
     body?: never;
@@ -13832,6 +14763,65 @@ export type ListHolidayCalendarsResponses = {
 };
 
 export type ListHolidayCalendarsResponse = ListHolidayCalendarsResponses[keyof ListHolidayCalendarsResponses];
+
+export type ListInboxItemsNewestData = {
+    body?: never;
+    path?: never;
+    query?: {
+        /**
+         * Page size
+         */
+        limit?: number;
+        /**
+         * Opaque cursor from next_cursor of the previous page
+         */
+        after?: string;
+        /**
+         * Only items of this agent
+         */
+        assistant_id?: string;
+        state?: 'open' | 'snoozed' | 'done';
+    };
+    url: '/v1/inbox-items';
+};
+
+export type ListInboxItemsNewestErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type ListInboxItemsNewestError = ListInboxItemsNewestErrors[keyof ListInboxItemsNewestErrors];
+
+export type ListInboxItemsNewestResponses = {
+    /**
+     * OK
+     */
+    200: PageInboxItem;
+};
+
+export type ListInboxItemsNewestResponse = ListInboxItemsNewestResponses[keyof ListInboxItemsNewestResponses];
 
 export type ListIntegrationProvidersData = {
     body?: never;
@@ -15814,6 +16804,51 @@ export type DiscoverMcpServerResponses = {
 
 export type DiscoverMcpServerResponse = DiscoverMcpServerResponses[keyof DiscoverMcpServerResponses];
 
+export type GetMeData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/me';
+};
+
+export type GetMeErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetMeError = GetMeErrors[keyof GetMeErrors];
+
+export type GetMeResponses = {
+    /**
+     * OK
+     */
+    200: Me;
+};
+
+export type GetMeResponse = GetMeResponses[keyof GetMeResponses];
+
 export type ListNumbersData = {
     body?: never;
     path?: never;
@@ -16507,6 +17542,51 @@ export type UpdatePracticeTestResponses = {
 };
 
 export type UpdatePracticeTestResponse = UpdatePracticeTestResponses[keyof UpdatePracticeTestResponses];
+
+export type GetPracticeUsageData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/practice-usage';
+};
+
+export type GetPracticeUsageErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetPracticeUsageError = GetPracticeUsageErrors[keyof GetPracticeUsageErrors];
+
+export type GetPracticeUsageResponses = {
+    /**
+     * OK
+     */
+    200: PracticeUsage;
+};
+
+export type GetPracticeUsageResponse = GetPracticeUsageResponses[keyof GetPracticeUsageResponses];
 
 export type GetRecordingAudioData = {
     body?: never;
@@ -17261,6 +18341,60 @@ export type ListWebhookEventTypesResponses = {
 };
 
 export type ListWebhookEventTypesResponse = ListWebhookEventTypesResponses[keyof ListWebhookEventTypesResponses];
+
+export type GetWebhookEventSampleData = {
+    body?: never;
+    path: {
+        /**
+         * call.ended, call.analyzed, booking.created, booking.cancelled or inbox.item.created
+         */
+        type: string;
+    };
+    query?: never;
+    url: '/v1/webhooks/event-types/{type}/sample';
+};
+
+export type GetWebhookEventSampleErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetWebhookEventSampleError = GetWebhookEventSampleErrors[keyof GetWebhookEventSampleErrors];
+
+export type GetWebhookEventSampleResponses = {
+    /**
+     * OK
+     */
+    200: WebhookEnvelope;
+};
+
+export type GetWebhookEventSampleResponse = GetWebhookEventSampleResponses[keyof GetWebhookEventSampleResponses];
 
 export type DeleteWebhookData = {
     body?: never;
