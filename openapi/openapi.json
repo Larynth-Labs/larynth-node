@@ -2761,7 +2761,7 @@
             ]
           },
           "promo_credit_micro": {
-            "description": "Free credit (signup and promotions), spent before available funds on browser test and inbound calls",
+            "description": "Free credit (signup and promotions), spent before available funds on browser test calls only",
             "format": "int64",
             "type": "integer"
           },
@@ -2965,6 +2965,32 @@
         },
         "required": [
           "e164_masked"
+        ],
+        "type": "object"
+      },
+      "BookingCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "needs_check": {
+            "description": "bookings whose calendar outcome is unknown",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending_approval": {
+            "description": "bookings waiting for the owner's approval",
+            "format": "int64",
+            "type": "integer"
+          },
+          "upcoming": {
+            "description": "confirmed bookings that have not started",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "upcoming",
+          "pending_approval",
+          "needs_check"
         ],
         "type": "object"
       },
@@ -14850,7 +14876,8 @@
               "branded_brand_month",
               "rnd_check",
               "widget_minute",
-              "simulation_attempt"
+              "simulation_attempt",
+              "toll_free_minute"
             ],
             "type": "string"
           },
@@ -23304,6 +23331,70 @@
           }
         ],
         "summary": "List bookings agents made",
+        "tags": [
+          "bookings"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "bookings:read",
+        "x-larynth-sdk": true
+      }
+    },
+    "/v1/bookings/counts": {
+      "get": {
+        "operationId": "countBookings",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "connection_id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingCounts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "bookings:read"
+            ]
+          }
+        ],
+        "summary": "Count bookings by state",
         "tags": [
           "bookings"
         ],
@@ -36639,7 +36730,7 @@
       "code": "assistant.daily_limit",
       "status": 429,
       "type": "https://larynth.com/problems/assistant.daily_limit",
-      "title": "The workspace used today's Assistant turns"
+      "title": "Daily assistant limit reached. Try again tomorrow."
     },
     {
       "code": "assistant.disabled",
