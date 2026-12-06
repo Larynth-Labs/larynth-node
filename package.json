@@ -64,6 +64,7 @@
     "url": "https://github.com/Larynth-Labs/larynth-node/issues"
   },
   "overrides": {
-    "js-yaml": "4.3.2"
+    "js-yaml": "4.3.2",
+    "cross-spawn": ">=7.1.1"
   }
 }
