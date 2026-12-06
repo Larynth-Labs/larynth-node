@@ -894,7 +894,7 @@ export type Balance = {
      */
     low_balance_warning_micro: number | null;
     /**
-     * Free credit (signup and promotions), spent before available funds on browser test and inbound calls
+     * Free credit (signup and promotions), spent before available funds on browser test calls only
      */
     promo_credit_micro: number;
     /**
@@ -962,6 +962,21 @@ export type BookingCaller = {
     e164_masked: string;
     email_masked?: string;
     name?: string;
+};
+
+export type BookingCounts = {
+    /**
+     * bookings whose calendar outcome is unknown
+     */
+    needs_check: number;
+    /**
+     * bookings waiting for the owner's approval
+     */
+    pending_approval: number;
+    /**
+     * confirmed bookings that have not started
+     */
+    upcoming: number;
 };
 
 export type BookingDefaults = {
@@ -10214,6 +10229,53 @@ export type ListBookingsResponses = {
 };
 
 export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+
+export type CountBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        connection_id?: string;
+    };
+    url: '/v1/bookings/counts';
+};
+
+export type CountBookingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CountBookingsError = CountBookingsErrors[keyof CountBookingsErrors];
+
+export type CountBookingsResponses = {
+    /**
+     * OK
+     */
+    200: BookingCounts;
+};
+
+export type CountBookingsResponse = CountBookingsResponses[keyof CountBookingsResponses];
 
 export type GetBookingData = {
     body?: never;
