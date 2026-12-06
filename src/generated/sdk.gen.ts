@@ -760,7 +760,7 @@ export const listPayments = <ThrowOnError extends boolean = false>(options?: Opt
 });
 
 /**
- * Customer rate card: per-minute and monthly prices, free rules, trial terms, premium pass-through and this workspace's launch price
+ * Customer rate card: per-minute and monthly prices, free rules, trial terms and premium pass-through
  */
 export const getRateCard = <ThrowOnError extends boolean = false>(options?: Options<GetRateCardData, ThrowOnError>): RequestResult<GetRateCardResponses, GetRateCardErrors, ThrowOnError> => (options?.client ?? client).get<GetRateCardResponses, GetRateCardErrors, ThrowOnError>({
     security: [{
@@ -773,7 +773,7 @@ export const getRateCard = <ThrowOnError extends boolean = false>(options?: Opti
 });
 
 /**
- * Rates in force; the launch price is not a rate row and is not listed
+ * Rates in force
  */
 export const listRates = <ThrowOnError extends boolean = false>(options?: Options<ListRatesData, ThrowOnError>): RequestResult<ListRatesResponses, ListRatesErrors, ThrowOnError> => (options?.client ?? client).get<ListRatesResponses, ListRatesErrors, ThrowOnError>({
     security: [{

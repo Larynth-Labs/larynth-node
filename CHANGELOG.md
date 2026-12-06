@@ -4,6 +4,13 @@ All notable changes to this package are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.0]
+
+- Launch pricing is retired. The launch price fields on rate card, price and receipt lines (`launch_price`, `list_price_micro`) are deprecated and always absent; stop reading them. The `billing.launch_window_not_found` problem no longer exists.
+- Rates include a `number_month_toll_free` kind, a separate monthly rate line for toll-free numbers. Numbers and available numbers carry `kind` to tell toll-free from local.
+- The workspace summary carries `require_mfa`.
+- Roll-up of every spec sync since 0.1.0 (143 new operations in total), listed below.
+
 - Regenerated the client from the current public API spec. It adds the alerts, analytics, issues, practice, call texts and knowledge-gap draft operations and the types that go with them.
 - Webhook event types now include every event the API accepts.
 - Breaking: the spam allow list is paginated; ListSpamAllow is now PageSpamAllow.

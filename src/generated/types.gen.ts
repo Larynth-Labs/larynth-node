@@ -1531,11 +1531,15 @@ export type CallReceiptLine = {
     display_name?: string;
     kind: 'agent_minutes' | 'bridged_minutes' | 'phone_leg_minutes' | 'premium_voice' | 'premium_model';
     /**
-     * The workspace's launch price applied to this line
+     * Deprecated; set only on lines billed under the retired launch price
+     *
+     * @deprecated
      */
     launch_price?: boolean;
     /**
-     * Per-minute list price the launch price replaced; only with launch_price
+     * Deprecated; per-minute list price on lines billed under the retired launch price
+     *
+     * @deprecated
      */
     list_price_micro?: number;
     quantity_ms: number;
@@ -3754,7 +3758,7 @@ export type LiveModel = {
      */
     audio_formats: Array<string>;
     /**
-     * The call-minute rate for live mode, after any launch price
+     * The call-minute rate for live mode
      */
     base_micro_per_min: number;
     currency: 'USD';
@@ -4864,7 +4868,7 @@ export type PriceEstimate = {
 
 export type PricePart = {
     /**
-     * base is the call-minute rate after any launch price; the others are premiums
+     * base is the call-minute rate; the others are premiums
      */
     kind: 'base' | 'stt' | 'llm' | 'tts' | 'voice';
     micro_per_min: number;
@@ -5043,7 +5047,9 @@ export type RateCard = {
     free_rules: Array<FreeRule>;
     groups: Array<RateCardGroup>;
     /**
-     * Only while this workspace's launch window is open
+     * Deprecated; launch pricing is retired and this is always absent
+     *
+     * @deprecated
      */
     launch_price?: LaunchPrice;
     trial: TrialTerms;
@@ -5058,7 +5064,9 @@ export type RateCardLine = {
     key: string;
     label_key: string;
     /**
-     * Price before the launch price
+     * Deprecated; always absent
+     *
+     * @deprecated
      */
     list_price_micro?: number;
     /**
