@@ -894,7 +894,7 @@ export type Balance = {
      */
     low_balance_warning_micro: number | null;
     /**
-     * Free credit (signup and promotions), spent before available funds on browser test and inbound calls
+     * Free credit (signup and promotions), spent before available funds on browser test calls only
      */
     promo_credit_micro: number;
     /**
@@ -962,6 +962,21 @@ export type BookingCaller = {
     e164_masked: string;
     email_masked?: string;
     name?: string;
+};
+
+export type BookingCounts = {
+    /**
+     * bookings whose calendar outcome is unknown
+     */
+    needs_check: number;
+    /**
+     * bookings waiting for the owner's approval
+     */
+    pending_approval: number;
+    /**
+     * confirmed bookings that have not started
+     */
+    upcoming: number;
 };
 
 export type BookingDefaults = {
@@ -1946,7 +1961,7 @@ export type CatalogModel = {
     /**
      * Same value as latency_source
      */
-    latency_basis?: 'live' | 'lab';
+    latency_basis?: 'live' | 'lab' | 'listed';
     /**
      * When the latency figures were last computed
      */
@@ -1960,9 +1975,9 @@ export type CatalogModel = {
      */
     latency_samples: number;
     /**
-     * live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists
+     * live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists
      */
-    latency_source?: 'live' | 'lab';
+    latency_source?: 'live' | 'lab' | 'listed';
     model_key: string;
     params_schema: {
         [key: string]: unknown;
@@ -2032,9 +2047,9 @@ export type CatalogVoice = {
      */
     languages: Array<string>;
     /**
-     * Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists
+     * Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists
      */
-    latency_basis?: 'live' | 'lab';
+    latency_basis?: 'live' | 'lab' | 'listed';
     model_id?: string;
     name: string;
     /**
@@ -3575,7 +3590,7 @@ export type KnowledgeSource = {
 };
 
 export type LatencyPart = {
-    basis?: 'live' | 'lab';
+    basis?: 'live' | 'lab' | 'listed';
     kind: 'stt' | 'llm' | 'tts';
     /**
      * typical_latency_ms of the model; null when no number exists
@@ -3781,6 +3796,10 @@ export type LiveModel = {
      * Empty means the model detects the language itself
      */
     languages: Array<string>;
+    /**
+     * lab: our nightly probe of the model from a US host; listed: the vendor's published figure, used only until a lab measurement exists. Unset when unknown
+     */
+    latency_basis?: 'live' | 'lab' | 'listed';
     model_key: string;
     /**
      * Added to the call-minute rate for this model; 0 when it bills at the normal rate
@@ -3797,7 +3816,7 @@ export type LiveModel = {
      */
     total_micro_per_min: number;
     /**
-     * Typical time to first audio, from the model's catalog hints; unset when unknown
+     * Typical time to the first spoken audio; unset when unknown
      */
     typical_latency_ms?: number;
 };
@@ -5030,7 +5049,7 @@ export type Rate = {
     effective_from: string;
     effective_to?: string;
     id: string;
-    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check' | 'widget_minute' | 'simulation_attempt';
+    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check' | 'widget_minute' | 'simulation_attempt' | 'toll_free_minute';
     mode?: 'cascade' | 's2s';
     /**
      * Per minute for the *_minute and premium kinds, per month for number_month*, branded_brand_month, per display for branded_call, per number checked for rnd_check, per attempt for simulation_attempt
@@ -10214,6 +10233,53 @@ export type ListBookingsResponses = {
 };
 
 export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
+
+export type CountBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        connection_id?: string;
+    };
+    url: '/v1/bookings/counts';
+};
+
+export type CountBookingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CountBookingsError = CountBookingsErrors[keyof CountBookingsErrors];
+
+export type CountBookingsResponses = {
+    /**
+     * OK
+     */
+    200: BookingCounts;
+};
+
+export type CountBookingsResponse = CountBookingsResponses[keyof CountBookingsResponses];
 
 export type GetBookingData = {
     body?: never;
