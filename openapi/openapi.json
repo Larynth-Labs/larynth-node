@@ -4450,11 +4450,13 @@
             "type": "string"
           },
           "launch_price": {
-            "description": "The workspace's launch price applied to this line",
+            "deprecated": true,
+            "description": "Deprecated; set only on lines billed under the retired launch price",
             "type": "boolean"
           },
           "list_price_micro": {
-            "description": "Per-minute list price the launch price replaced; only with launch_price",
+            "deprecated": true,
+            "description": "Deprecated; per-minute list price on lines billed under the retired launch price",
             "format": "int64",
             "type": "integer"
           },
@@ -11488,7 +11490,7 @@
             "type": "array"
           },
           "base_micro_per_min": {
-            "description": "The call-minute rate for live mode, after any launch price",
+            "description": "The call-minute rate for live mode",
             "format": "int64",
             "type": "integer"
           },
@@ -14513,7 +14515,7 @@
         "additionalProperties": false,
         "properties": {
           "kind": {
-            "description": "base is the call-minute rate after any launch price; the others are premiums",
+            "description": "base is the call-minute rate; the others are premiums",
             "enum": [
               "base",
               "stt",
@@ -14899,7 +14901,8 @@
           },
           "launch_price": {
             "$ref": "#/components/schemas/LaunchPrice",
-            "description": "Only while this workspace's launch window is open"
+            "deprecated": true,
+            "description": "Deprecated; launch pricing is retired and this is always absent"
           },
           "trial": {
             "$ref": "#/components/schemas/TrialTerms"
@@ -14951,7 +14954,8 @@
             "type": "string"
           },
           "list_price_micro": {
-            "description": "Price before the launch price",
+            "deprecated": true,
+            "description": "Deprecated; always absent",
             "format": "int64",
             "type": "integer"
           },
@@ -22398,7 +22402,7 @@
             ]
           }
         ],
-        "summary": "Customer rate card: per-minute and monthly prices, free rules, trial terms, premium pass-through and this workspace's launch price",
+        "summary": "Customer rate card: per-minute and monthly prices, free rules, trial terms and premium pass-through",
         "tags": [
           "billing"
         ],
@@ -22452,7 +22456,7 @@
             ]
           }
         ],
-        "summary": "Rates in force; the launch price is not a rate row and is not listed",
+        "summary": "Rates in force",
         "tags": [
           "billing"
         ],
@@ -36942,12 +36946,6 @@
       "status": 402,
       "type": "https://larynth.com/problems/billing.insufficient_credit",
       "title": "Insufficient credit"
-    },
-    {
-      "code": "billing.launch_window_not_found",
-      "status": 404,
-      "type": "https://larynth.com/problems/billing.launch_window_not_found",
-      "title": "Workspace has no launch window"
     },
     {
       "code": "billing.payment_method_in_use",
