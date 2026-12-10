@@ -2761,7 +2761,7 @@
             ]
           },
           "promo_credit_micro": {
-            "description": "Free credit (signup and promotions), spent before available funds on browser test and inbound calls",
+            "description": "Free credit (signup and promotions), spent before available funds on browser test calls only",
             "format": "int64",
             "type": "integer"
           },
@@ -2965,6 +2965,32 @@
         },
         "required": [
           "e164_masked"
+        ],
+        "type": "object"
+      },
+      "BookingCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "needs_check": {
+            "description": "bookings whose calendar outcome is unknown",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending_approval": {
+            "description": "bookings waiting for the owner's approval",
+            "format": "int64",
+            "type": "integer"
+          },
+          "upcoming": {
+            "description": "confirmed bookings that have not started",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "upcoming",
+          "pending_approval",
+          "needs_check"
         ],
         "type": "object"
       },
@@ -4857,6 +4883,42 @@
         ],
         "type": "object"
       },
+      "CallerLookup": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "False while the endpoint is disabled; calls then start without lookup variables",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "False when the agent has no lookup",
+            "type": "boolean"
+          },
+          "endpoint_id": {
+            "description": "Webhook endpoint that receives call.lookup requests",
+            "format": "uuid",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "description": "Longest wait for the answer; on timeout the call starts without lookup variables",
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "The endpoint's URL",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "active"
+        ],
+        "type": "object"
+      },
       "CallingRule": {
         "additionalProperties": false,
         "properties": {
@@ -5916,7 +5978,8 @@
             "description": "Same value as latency_source",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -5936,10 +5999,11 @@
             "type": "integer"
           },
           "latency_source": {
-            "description": "live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists",
+            "description": "live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -6074,10 +6138,11 @@
             "type": "array"
           },
           "latency_basis": {
-            "description": "Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists",
+            "description": "Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -7911,7 +7976,8 @@
                 "call.supervision.ended",
                 "issue.created",
                 "issue.updated",
-                "issue.resolved"
+                "issue.resolved",
+                "call.lookup"
               ],
               "type": "string"
             },
@@ -10855,7 +10921,8 @@
           "basis": {
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -11529,6 +11596,15 @@
             },
             "type": "array"
           },
+          "latency_basis": {
+            "description": "lab: our nightly probe of the model from a US host; listed: the vendor's published figure, used only until a lab measurement exists. Unset when unknown",
+            "enum": [
+              "live",
+              "lab",
+              "listed"
+            ],
+            "type": "string"
+          },
           "model_key": {
             "type": "string"
           },
@@ -11554,7 +11630,7 @@
             "type": "integer"
           },
           "typical_latency_ms": {
-            "description": "Typical time to first audio, from the model's catalog hints; unset when unknown",
+            "description": "Typical time to the first spoken audio; unset when unknown",
             "format": "int64",
             "type": "integer"
           }
@@ -14802,6 +14878,28 @@
         ],
         "type": "object"
       },
+      "PutCallerLookupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint_id": {
+            "description": "A webhook endpoint of this workspace subscribed to call.lookup",
+            "format": "uuid",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "default": 300,
+            "description": "Milliseconds to wait for the answer",
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "endpoint_id"
+        ],
+        "type": "object"
+      },
       "Rate": {
         "additionalProperties": false,
         "properties": {
@@ -14850,7 +14948,8 @@
               "branded_brand_month",
               "rnd_check",
               "widget_minute",
-              "simulation_attempt"
+              "simulation_attempt",
+              "toll_free_minute"
             ],
             "type": "string"
           },
@@ -15814,7 +15913,8 @@
               "call.supervision.ended",
               "issue.created",
               "issue.updated",
-              "issue.resolved"
+              "issue.resolved",
+              "call.lookup"
             ],
             "type": "string"
           }
@@ -16715,7 +16815,8 @@
                 "call.supervision.ended",
                 "issue.created",
                 "issue.updated",
-                "issue.resolved"
+                "issue.resolved",
+                "call.lookup"
               ],
               "type": "string"
             },
@@ -19465,6 +19566,214 @@
         ],
         "x-larynth-auth": "session_or_api_key",
         "x-larynth-min-role": "member",
+        "x-larynth-scope": "assistants:write",
+        "x-larynth-sdk": true
+      }
+    },
+    "/v1/assistants/{id}/caller-lookup": {
+      "delete": {
+        "operationId": "deleteCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:write"
+            ]
+          }
+        ],
+        "summary": "Stop the call-start caller lookup for an agent",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-action": "integrations.manage",
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "admin",
+        "x-larynth-scope": "assistants:write",
+        "x-larynth-sdk": true
+      },
+      "get": {
+        "operationId": "getCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerLookup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:read"
+            ]
+          }
+        ],
+        "summary": "The webhook endpoint an inbound agent asks for caller variables when a call starts",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "assistants:read",
+        "x-larynth-sdk": true
+      },
+      "put": {
+        "operationId": "putCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutCallerLookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerLookup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:write"
+            ]
+          }
+        ],
+        "summary": "Ask a webhook endpoint subscribed to call.lookup for caller variables when an inbound call starts",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-action": "integrations.manage",
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "admin",
         "x-larynth-scope": "assistants:write",
         "x-larynth-sdk": true
       }
@@ -23304,6 +23613,70 @@
           }
         ],
         "summary": "List bookings agents made",
+        "tags": [
+          "bookings"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "bookings:read",
+        "x-larynth-sdk": true
+      }
+    },
+    "/v1/bookings/counts": {
+      "get": {
+        "operationId": "countBookings",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "connection_id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingCounts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "bookings:read"
+            ]
+          }
+        ],
+        "summary": "Count bookings by state",
         "tags": [
           "bookings"
         ],
@@ -36639,7 +37012,7 @@
       "code": "assistant.daily_limit",
       "status": 429,
       "type": "https://larynth.com/problems/assistant.daily_limit",
-      "title": "The workspace used today's Assistant turns"
+      "title": "Daily assistant limit reached. Try again tomorrow."
     },
     {
       "code": "assistant.disabled",
