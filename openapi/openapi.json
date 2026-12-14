@@ -1668,7 +1668,7 @@
             "type": "object"
           },
           "max_call_seconds": {
-            "default": 1800,
+            "default": 900,
             "format": "int64",
             "maximum": 14400,
             "minimum": 60,
@@ -1680,6 +1680,10 @@
               "s2s"
             ],
             "type": "string"
+          },
+          "natural_speech": {
+            "$ref": "#/components/schemas/NaturalSpeech",
+            "description": "Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off"
           },
           "post_call": {
             "$ref": "#/components/schemas/PostCallSettings",
@@ -2157,7 +2161,7 @@
             "type": "object"
           },
           "max_call_seconds": {
-            "default": 1800,
+            "default": 900,
             "format": "int64",
             "maximum": 14400,
             "minimum": 60,
@@ -2169,6 +2173,10 @@
               "s2s"
             ],
             "type": "string"
+          },
+          "natural_speech": {
+            "$ref": "#/components/schemas/NaturalSpeech",
+            "description": "Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off"
           },
           "post_call": {
             "$ref": "#/components/schemas/PostCallSettings",
@@ -2382,7 +2390,7 @@
             "type": "object"
           },
           "max_call_seconds": {
-            "default": 1800,
+            "default": 900,
             "format": "int64",
             "maximum": 14400,
             "minimum": 60,
@@ -2394,6 +2402,10 @@
               "s2s"
             ],
             "type": "string"
+          },
+          "natural_speech": {
+            "$ref": "#/components/schemas/NaturalSpeech",
+            "description": "Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off"
           },
           "post_call": {
             "$ref": "#/components/schemas/PostCallSettings",
@@ -2720,7 +2732,8 @@
             "type": "integer"
           },
           "bundle_credit_micro": {
-            "description": "Unused bundle credit; pays per-minute call charges only",
+            "deprecated": true,
+            "description": "Deprecated, always 0",
             "format": "int64",
             "type": "integer"
           },
@@ -2739,7 +2752,7 @@
             "type": "string"
           },
           "first_paid_at": {
-            "description": "First settled, risk-checked top-up or bundle payment",
+            "description": "First settled, risk-checked top-up",
             "format": "date-time",
             "type": "string"
           },
@@ -2761,7 +2774,7 @@
             ]
           },
           "promo_credit_micro": {
-            "description": "Free credit (signup and promotions), spent before available funds on browser test and inbound calls",
+            "description": "Free credit (signup and promotions), spent before available funds on browser test calls only",
             "format": "int64",
             "type": "integer"
           },
@@ -2771,7 +2784,7 @@
             "type": "integer"
           },
           "total_credit_micro": {
-            "description": "available + promo + bundle credit",
+            "description": "available + promo credit",
             "format": "int64",
             "type": "integer"
           },
@@ -2965,6 +2978,32 @@
         },
         "required": [
           "e164_masked"
+        ],
+        "type": "object"
+      },
+      "BookingCounts": {
+        "additionalProperties": false,
+        "properties": {
+          "needs_check": {
+            "description": "bookings whose calendar outcome is unknown",
+            "format": "int64",
+            "type": "integer"
+          },
+          "pending_approval": {
+            "description": "bookings waiting for the owner's approval",
+            "format": "int64",
+            "type": "integer"
+          },
+          "upcoming": {
+            "description": "confirmed bookings that have not started",
+            "format": "int64",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "upcoming",
+          "pending_approval",
+          "needs_check"
         ],
         "type": "object"
       },
@@ -3180,137 +3219,6 @@
         "required": [
           "selection",
           "action"
-        ],
-        "type": "object"
-      },
-      "Bundle": {
-        "additionalProperties": false,
-        "properties": {
-          "credit_micro": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "discount_bp": {
-            "description": "Discount in basis points of the credit",
-            "format": "int64",
-            "type": "integer"
-          },
-          "key": {
-            "type": "string"
-          },
-          "minutes_estimate": {
-            "description": "Credit divided by this workspace's current agent minute price, rounded down",
-            "format": "int64",
-            "type": "integer"
-          },
-          "name_key": {
-            "type": "string"
-          },
-          "price_micro": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "sort": {
-            "format": "int64",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "key",
-          "name_key",
-          "price_micro",
-          "credit_micro",
-          "discount_bp",
-          "minutes_estimate",
-          "sort"
-        ],
-        "type": "object"
-      },
-      "BundleList": {
-        "additionalProperties": false,
-        "properties": {
-          "data": {
-            "items": {
-              "$ref": "#/components/schemas/Bundle"
-            },
-            "type": "array"
-          }
-        },
-        "required": [
-          "data"
-        ],
-        "type": "object"
-      },
-      "BundleLot": {
-        "additionalProperties": false,
-        "properties": {
-          "converts_at": {
-            "description": "Unused credit becomes normal balance at the price paid",
-            "format": "date-time",
-            "type": "string"
-          },
-          "credit_micro": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "id": {
-            "format": "uuid",
-            "type": "string"
-          },
-          "left_micro": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "starts_at": {
-            "format": "date-time",
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "credit_micro",
-          "left_micro",
-          "starts_at",
-          "converts_at"
-        ],
-        "type": "object"
-      },
-      "BundleSubscription": {
-        "additionalProperties": false,
-        "properties": {
-          "bundle": {
-            "$ref": "#/components/schemas/Bundle",
-            "description": "The latest pack"
-          },
-          "credit_left_micro": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "ends_at": {
-            "description": "When the latest pack's unused credit becomes normal balance; packs never renew",
-            "format": "date-time",
-            "type": "string"
-          },
-          "lots": {
-            "items": {
-              "$ref": "#/components/schemas/BundleLot"
-            },
-            "type": "array"
-          },
-          "status": {
-            "description": "Bundles are one-time packs: pending while the payment runs, active while pack credit is left",
-            "enum": [
-              "none",
-              "pending",
-              "active"
-            ],
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "credit_left_micro",
-          "lots"
         ],
         "type": "object"
       },
@@ -4158,8 +4066,41 @@
             "description": "Fast route to a person on inbound phone calls. Unset is on for agents with a transfer destination, and agents set up from now on add a short line after the greeting that tells callers about it"
           },
           "idle_reminder": {
-            "description": "Ask once whether the caller is still there before the silence hang-up. Unset is on",
+            "description": "Ask whether the caller is still there before the silence hang-up. Unset is on",
             "type": "boolean"
+          },
+          "idle_reminder_after_s": {
+            "description": "Seconds of caller silence before each check-in. Unset is half of silence_end_s. idle_reminder_after_s times idle_reminder_count must be less than silence_end_s",
+            "enum": [
+              5,
+              10,
+              15,
+              20,
+              30
+            ],
+            "format": "int64",
+            "type": "integer"
+          },
+          "idle_reminder_count": {
+            "description": "How many times the agent checks in while the caller stays silent. Unset is 1",
+            "format": "int64",
+            "maximum": 3,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "idle_reminder_text": {
+            "description": "What the agent says to check in, 1 to 200 characters after trimming, in the main language. Unset uses the built-in line; extra languages always use their built-in lines",
+            "type": "string"
+          },
+          "interruptions": {
+            "description": "How easily the caller can interrupt the agent while it talks; off lets the agent finish and answers the caller after. Ignored when turn_preset is custom. Unset is normal",
+            "enum": [
+              "easy",
+              "normal",
+              "hard",
+              "off"
+            ],
+            "type": "string"
           },
           "ivr_goal": {
             "description": "What the agent tries to reach in a phone menu, for example billing",
@@ -4169,6 +4110,14 @@
           "ivr_navigation": {
             "description": "Navigate phone menus on outbound calls, with at most 2 minutes in menus and 3 minutes on hold; the call ends as no_resolution with label phone_menu when the menu cannot be passed. Unset is off",
             "type": "boolean"
+          },
+          "listener_words": {
+            "description": "Words the agent keeps talking through, such as uh-huh or yeah; each 1 to 40 characters after trimming, matched without case and de-duplicated. Unset uses default_listener_words from listTurnPresets for the agent language; an empty list turns the list off. Overrides interruption_profile.ignore_words unless turn_preset is custom",
+            "items": {
+              "type": "string"
+            },
+            "maxItems": 100,
+            "type": "array"
           },
           "max_reply": {
             "enum": [
@@ -4209,7 +4158,7 @@
             "type": "boolean"
           },
           "voicemail_message": {
-            "description": "The purpose part of the voicemail; the business name, AI disclosure, callback number and any required opt-out line are added in a fixed template",
+            "description": "The purpose part of the voicemail; it is played after the opening line (or the business identification with the AI disclosure) and before the callback number, and telemarketing adds the opt-out line when that calling rule is on",
             "maxLength": 500,
             "type": "string"
           }
@@ -4427,11 +4376,6 @@
             "type": "integer"
           },
           "billed_minutes": {
-            "format": "int64",
-            "type": "integer"
-          },
-          "bundle_funded_micro": {
-            "description": "Part of amount_micro paid from bundle credit",
             "format": "int64",
             "type": "integer"
           },
@@ -4728,6 +4672,19 @@
             "description": "As played; truncated on barge-in",
             "type": "string"
           },
+          "backchannels": {
+            "description": "Caller backchannels ignored while the agent spoke",
+            "format": "int64",
+            "type": "integer"
+          },
+          "barge_outcome": {
+            "description": "After a barge-in candidate, whether the caller took the floor or the agent resumed",
+            "enum": [
+              "taken",
+              "resumed"
+            ],
+            "type": "string"
+          },
           "barged_in": {
             "type": "boolean"
           },
@@ -4742,11 +4699,25 @@
           "eot_source": {
             "type": "string"
           },
+          "filler": {
+            "description": "Filler played in this turn",
+            "enum": [
+              "ttft",
+              "dead_air",
+              "tool"
+            ],
+            "type": "string"
+          },
           "from_interim": {
             "description": "Committed on interim STT text",
             "type": "boolean"
           },
           "llm_ttft_ms": {
+            "format": "double",
+            "type": "number"
+          },
+          "m2e_answer_ms": {
+            "description": "Speech end to the first non-filler agent audio",
             "format": "double",
             "type": "number"
           },
@@ -4773,6 +4744,11 @@
             "type": "string"
           },
           "stt_final_ms": {
+            "format": "double",
+            "type": "number"
+          },
+          "talkover_ms": {
+            "description": "Caller speech overlapping agent playout without a barge-in",
             "format": "double",
             "type": "number"
           },
@@ -4857,6 +4833,42 @@
         ],
         "type": "object"
       },
+      "CallerLookup": {
+        "additionalProperties": false,
+        "properties": {
+          "active": {
+            "description": "False while the endpoint is disabled; calls then start without lookup variables",
+            "type": "boolean"
+          },
+          "enabled": {
+            "description": "False when the agent has no lookup",
+            "type": "boolean"
+          },
+          "endpoint_id": {
+            "description": "Webhook endpoint that receives call.lookup requests",
+            "format": "uuid",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "description": "Longest wait for the answer; on timeout the call starts without lookup variables",
+            "format": "int64",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "type": "string"
+          },
+          "url": {
+            "description": "The endpoint's URL",
+            "type": "string"
+          }
+        },
+        "required": [
+          "enabled",
+          "active"
+        ],
+        "type": "object"
+      },
       "CallingRule": {
         "additionalProperties": false,
         "properties": {
@@ -4908,6 +4920,41 @@
           "registration_required",
           "counsel_reviewed"
         ],
+        "type": "object"
+      },
+      "CallingRules": {
+        "additionalProperties": false,
+        "properties": {
+          "frequency_cap": {
+            "$ref": "#/components/schemas/FrequencyCapRule"
+          },
+          "informational": {
+            "$ref": "#/components/schemas/InformationalCallingRules"
+          },
+          "telemarketing": {
+            "$ref": "#/components/schemas/TelemarketingCallingRules"
+          }
+        },
+        "required": [
+          "telemarketing",
+          "informational",
+          "frequency_cap"
+        ],
+        "type": "object"
+      },
+      "CallingRulesPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "frequency_cap": {
+            "$ref": "#/components/schemas/FrequencyCapRulePatch"
+          },
+          "informational": {
+            "$ref": "#/components/schemas/InformationalCallingRulesPatch"
+          },
+          "telemarketing": {
+            "$ref": "#/components/schemas/TelemarketingCallingRulesPatch"
+          }
+        },
         "type": "object"
       },
       "CallsNotBilled": {
@@ -5088,6 +5135,14 @@
             },
             "type": "array"
           },
+          "calling_rules": {
+            "$ref": "#/components/schemas/CallingRulesPatch",
+            "description": "The campaign's stored overrides of the workspace calling rules"
+          },
+          "calling_rules_effective": {
+            "$ref": "#/components/schemas/CallingRules",
+            "description": "The rules the campaign's calls run under"
+          },
           "cps": {
             "format": "double",
             "type": "number"
@@ -5248,7 +5303,9 @@
           "created_by",
           "created_at",
           "updated_at",
-          "spend_micro"
+          "spend_micro",
+          "calling_rules",
+          "calling_rules_effective"
         ],
         "type": "object"
       },
@@ -5781,7 +5838,7 @@
         "additionalProperties": false,
         "properties": {
           "message": {
-            "description": "Fixed text with variables, played inside the locked compliance template",
+            "description": "Fixed text with variables, played after the opening line and before the callback number",
             "maxLength": 500,
             "type": "string"
           },
@@ -5916,7 +5973,8 @@
             "description": "Same value as latency_source",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -5936,10 +5994,11 @@
             "type": "integer"
           },
           "latency_source": {
-            "description": "live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists",
+            "description": "live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -5985,6 +6044,10 @@
             "description": "Date the vendor retires the model, YYYY-MM-DD; unset when no date is known",
             "format": "date",
             "type": "string"
+          },
+          "speech_cues": {
+            "$ref": "#/components/schemas/SpeechCues",
+            "description": "TTS and live models: the expressive cues the voice performs; unset when not known"
           },
           "status": {
             "enum": [
@@ -6074,10 +6137,11 @@
             "type": "array"
           },
           "latency_basis": {
-            "description": "Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists",
+            "description": "Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists",
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -7079,6 +7143,13 @@
           "barged_in": {
             "type": "boolean"
           },
+          "confidence": {
+            "description": "Speech-to-text confidence of a spoken caller line; absent when the provider gave none",
+            "format": "float",
+            "maximum": 1,
+            "minimum": 0,
+            "type": "number"
+          },
           "end_ms": {
             "format": "int64",
             "type": "integer"
@@ -7393,6 +7464,10 @@
             "$ref": "#/components/schemas/Audience",
             "description": "Snapshotted into the campaign's contacts at launch"
           },
+          "calling_rules": {
+            "$ref": "#/components/schemas/CallingRulesPatch",
+            "description": "Overrides of the workspace calling rules; an absent or null key inherits. On update the object replaces the stored overrides"
+          },
           "cps": {
             "exclusiveMinimum": 0,
             "format": "double",
@@ -7415,7 +7490,7 @@
             "type": "integer"
           },
           "max_calls_per_day": {
-            "description": "Per person per rolling 24 h; marketing is always 1",
+            "description": "Deprecated and not applied at dial time; use calling_rules.frequency_cap.per_24h",
             "format": "int64",
             "maximum": 3,
             "minimum": 1,
@@ -7889,13 +7964,9 @@
                 "notification.campaign.review_decided",
                 "notification.verification.updated",
                 "billing.spend_limit.alert",
-                "billing.bundle.renewed",
-                "billing.bundle.renewal_failed",
                 "billing.payment.refunded",
                 "number.rental_failed",
                 "notification.billing.spend_limit_alert",
-                "notification.billing.bundle_renewed",
-                "notification.billing.bundle_renewal_failed",
                 "notification.billing.payment_refunded",
                 "notification.number.rental_failed",
                 "booking.created",
@@ -7911,7 +7982,8 @@
                 "call.supervision.ended",
                 "issue.created",
                 "issue.updated",
-                "issue.resolved"
+                "issue.resolved",
+                "call.lookup"
               ],
               "type": "string"
             },
@@ -8125,11 +8197,21 @@
         "additionalProperties": false,
         "properties": {
           "inbound_ai": {
-            "description": "The inbound AI disclosure; publishing off needs an active owner attestation. Unset is on",
+            "description": "Deprecated and ignored: every call opens with the opening line",
             "enum": [
               "on",
               "off"
             ],
+            "type": "string"
+          },
+          "opening_line": {
+            "description": "The first sentence of every call, inbound and outbound, spoken in the agent's voice right before the greeting. Trimmed; empty uses opening_line_default",
+            "maxLength": 300,
+            "type": "string"
+          },
+          "opening_line_default": {
+            "description": "The default opening line for this version's language on an inbound call, following its recording setting; ignored on input",
+            "readOnly": true,
             "type": "string"
           }
         },
@@ -8975,6 +9057,37 @@
         ],
         "type": "object"
       },
+      "FrequencyCapRule": {
+        "additionalProperties": false,
+        "properties": {
+          "per_24h": {
+            "description": "Calls per person per rolling 24 hours",
+            "format": "int64",
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "per_24h"
+        ],
+        "type": "object"
+      },
+      "FrequencyCapRulePatch": {
+        "additionalProperties": false,
+        "properties": {
+          "per_24h": {
+            "format": "int64",
+            "maximum": 50,
+            "minimum": 1,
+            "type": [
+              "integer",
+              "null"
+            ]
+          }
+        },
+        "type": "object"
+      },
       "GeneratePracticeTestsInputBody": {
         "additionalProperties": false,
         "properties": {
@@ -9759,6 +9872,90 @@
           "user_id",
           "name"
         ],
+        "type": "object"
+      },
+      "InformationalCallingRules": {
+        "additionalProperties": false,
+        "properties": {
+          "ca_preamble": {
+            "type": "boolean"
+          },
+          "calling_hours": {
+            "type": "boolean"
+          },
+          "consent_record": {
+            "type": "boolean"
+          },
+          "dnc_registries": {
+            "type": "boolean"
+          },
+          "frequency_caps": {
+            "type": "boolean"
+          },
+          "machine_message": {
+            "type": "boolean"
+          },
+          "sms_consent": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "consent_record",
+          "calling_hours",
+          "dnc_registries",
+          "frequency_caps",
+          "ca_preamble",
+          "machine_message",
+          "sms_consent"
+        ],
+        "type": "object"
+      },
+      "InformationalCallingRulesPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "ca_preamble": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "calling_hours": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "consent_record": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dnc_registries": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "frequency_caps": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "machine_message": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sms_consent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "InstructionsDiff": {
@@ -10855,7 +11052,8 @@
           "basis": {
             "enum": [
               "live",
-              "lab"
+              "lab",
+              "listed"
             ],
             "type": "string"
           },
@@ -10973,8 +11171,7 @@
               "available",
               "held",
               "promo_credit",
-              "pending_review",
-              "bundle_credit"
+              "pending_review"
             ],
             "type": "string"
           },
@@ -11009,9 +11206,7 @@
               "number_rental",
               "refund",
               "adjustment",
-              "review_release",
-              "bundle_purchase",
-              "bundle_conversion"
+              "review_release"
             ],
             "type": "string"
           },
@@ -11282,10 +11477,21 @@
               "$ref": "#/components/schemas/TurnPreset"
             },
             "type": "array"
+          },
+          "default_listener_words": {
+            "additionalProperties": {
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
+            },
+            "description": "Platform default listener words by language code; call_handling.listener_words starts from the list of the agent language. Languages without a list have no default",
+            "type": "object"
           }
         },
         "required": [
-          "data"
+          "data",
+          "default_listener_words"
         ],
         "type": "object"
       },
@@ -11529,6 +11735,15 @@
             },
             "type": "array"
           },
+          "latency_basis": {
+            "description": "lab: our nightly probe of the model from a US host; listed: the vendor's published figure, used only until a lab measurement exists. Unset when unknown",
+            "enum": [
+              "live",
+              "lab",
+              "listed"
+            ],
+            "type": "string"
+          },
           "model_key": {
             "type": "string"
           },
@@ -11554,7 +11769,7 @@
             "type": "integer"
           },
           "typical_latency_ms": {
-            "description": "Typical time to first audio, from the model's catalog hints; unset when unknown",
+            "description": "Typical time to the first spoken audio; unset when unknown",
             "format": "int64",
             "type": "integer"
           }
@@ -11954,6 +12169,25 @@
         "required": [
           "data"
         ],
+        "type": "object"
+      },
+      "NaturalSpeech": {
+        "additionalProperties": false,
+        "properties": {
+          "level": {
+            "description": "light adds an imperfection to about half of replies and at most one expressive cue; medium adds imperfections to most replies and up to two cues. Unset is off",
+            "enum": [
+              "off",
+              "light",
+              "medium"
+            ],
+            "type": "string"
+          },
+          "thinking": {
+            "description": "Say a short thinking phrase such as \"Hmm, let me check\" before checking something or calling a tool",
+            "type": "boolean"
+          }
+        },
         "type": "object"
       },
       "Number": {
@@ -13364,9 +13598,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "bundle_key": {
-            "type": "string"
-          },
           "card": {
             "$ref": "#/components/schemas/PaymentCard"
           },
@@ -13392,8 +13623,7 @@
           "kind": {
             "enum": [
               "top_up",
-              "auto_top_up",
-              "bundle"
+              "auto_top_up"
             ],
             "type": "string"
           },
@@ -13495,8 +13725,7 @@
           "used_by": {
             "items": {
               "enum": [
-                "auto_top_up",
-                "bundle"
+                "auto_top_up"
               ],
               "type": "string"
             },
@@ -14675,8 +14904,7 @@
             "description": "What uses the card (billing.payment_method_in_use)",
             "items": {
               "enum": [
-                "auto_top_up",
-                "bundle"
+                "auto_top_up"
               ],
               "type": "string"
             },
@@ -14802,6 +15030,28 @@
         ],
         "type": "object"
       },
+      "PutCallerLookupRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "endpoint_id": {
+            "description": "A webhook endpoint of this workspace subscribed to call.lookup",
+            "format": "uuid",
+            "type": "string"
+          },
+          "timeout_ms": {
+            "default": 300,
+            "description": "Milliseconds to wait for the answer",
+            "format": "int64",
+            "maximum": 1000,
+            "minimum": 100,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "endpoint_id"
+        ],
+        "type": "object"
+      },
       "Rate": {
         "additionalProperties": false,
         "properties": {
@@ -14850,7 +15100,8 @@
               "branded_brand_month",
               "rnd_check",
               "widget_minute",
-              "simulation_attempt"
+              "simulation_attempt",
+              "toll_free_minute"
             ],
             "type": "string"
           },
@@ -14885,6 +15136,8 @@
         "additionalProperties": false,
         "properties": {
           "bundles_note_key": {
+            "deprecated": true,
+            "description": "Deprecated, always empty",
             "type": "string"
           },
           "free_rules": {
@@ -15414,14 +15667,15 @@
             "type": "string"
           },
           "status": {
-            "description": "flagged waits for a Larynth review within 1 business day; inbound keeps working",
+            "description": "blocked, rejected and failed stop outbound; failed means the check did not finish and reruns when the agent is published again",
             "enum": [
               "pending",
               "passed",
               "flagged",
               "blocked",
               "approved",
-              "rejected"
+              "rejected",
+              "failed"
             ],
             "type": "string"
           },
@@ -15521,6 +15775,44 @@
         ],
         "type": "object"
       },
+      "SpeechCues": {
+        "additionalProperties": false,
+        "properties": {
+          "fillers": {
+            "description": "Written fillers such as um and uh sound natural",
+            "type": "boolean"
+          },
+          "steering": {
+            "description": "Tone lines the voice takes at the start of a reply, as names without brackets",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "syntax": {
+            "description": "How the voice's tags are written: square as [laughs], angle as <laugh>; none means words and punctuation only",
+            "enum": [
+              "square",
+              "angle",
+              "none"
+            ],
+            "type": "string"
+          },
+          "tags": {
+            "description": "Non-verbal and emotion tags the voice performs, as names without brackets",
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "syntax",
+          "tags",
+          "fillers"
+        ],
+        "type": "object"
+      },
       "SpendLimits": {
         "additionalProperties": false,
         "properties": {
@@ -15609,7 +15901,7 @@
             "type": "string"
           },
           "balance_after_micro": {
-            "description": "Customer credit (available + held + promo + bundle) after this line",
+            "description": "Customer credit (available + held + promo) after this line",
             "format": "int64",
             "type": "integer"
           },
@@ -15622,8 +15914,6 @@
               "free_credit",
               "top_up",
               "auto_top_up",
-              "bundle_purchase",
-              "bundle_conversion",
               "calls",
               "number_rental",
               "branded_fee",
@@ -15701,9 +15991,6 @@
             "format": "int64",
             "type": "integer"
           },
-          "bundle_key": {
-            "type": "string"
-          },
           "calls": {
             "format": "int64",
             "type": "integer"
@@ -15740,6 +16027,108 @@
           "tag",
           "count"
         ],
+        "type": "object"
+      },
+      "TelemarketingCallingRules": {
+        "additionalProperties": false,
+        "properties": {
+          "ca_preamble": {
+            "description": "California preamble on calls to California numbers",
+            "type": "boolean"
+          },
+          "calling_hours": {
+            "description": "8:00-21:00 callee local time, state windows, Sunday and holiday rules; an unknown time zone is not dialed",
+            "type": "boolean"
+          },
+          "consent_record": {
+            "description": "A stored consent record is required before dialing",
+            "type": "boolean"
+          },
+          "dnc_registries": {
+            "description": "National and state do-not-call registry screening; the internal do-not-call list always applies",
+            "type": "boolean"
+          },
+          "frequency_caps": {
+            "description": "Per-person caps: frequency_cap.per_24h and state caps",
+            "type": "boolean"
+          },
+          "machine_message": {
+            "description": "Business and callback message left when a machine answers",
+            "type": "boolean"
+          },
+          "sales_optout_line": {
+            "description": "Opt-out instruction after the opening line and the toll-free opt-out line in voicemail",
+            "type": "boolean"
+          },
+          "sms_consent": {
+            "description": "Same-call SMS consent and hold on an unclear reply",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "consent_record",
+          "calling_hours",
+          "dnc_registries",
+          "frequency_caps",
+          "ca_preamble",
+          "sales_optout_line",
+          "machine_message",
+          "sms_consent"
+        ],
+        "type": "object"
+      },
+      "TelemarketingCallingRulesPatch": {
+        "additionalProperties": false,
+        "properties": {
+          "ca_preamble": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "calling_hours": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "consent_record": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "dnc_registries": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "frequency_caps": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "machine_message": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sales_optout_line": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          },
+          "sms_consent": {
+            "type": [
+              "boolean",
+              "null"
+            ]
+          }
+        },
         "type": "object"
       },
       "TestWebhookRequest": {
@@ -15792,13 +16181,9 @@
               "notification.campaign.review_decided",
               "notification.verification.updated",
               "billing.spend_limit.alert",
-              "billing.bundle.renewed",
-              "billing.bundle.renewal_failed",
               "billing.payment.refunded",
               "number.rental_failed",
               "notification.billing.spend_limit_alert",
-              "notification.billing.bundle_renewed",
-              "notification.billing.bundle_renewal_failed",
               "notification.billing.payment_refunded",
               "notification.number.rental_failed",
               "booking.created",
@@ -15814,7 +16199,8 @@
               "call.supervision.ended",
               "issue.created",
               "issue.updated",
-              "issue.resolved"
+              "issue.resolved",
+              "call.lookup"
             ],
             "type": "string"
           }
@@ -16364,6 +16750,10 @@
             "$ref": "#/components/schemas/Audience",
             "description": "Snapshotted into the campaign's contacts at launch"
           },
+          "calling_rules": {
+            "$ref": "#/components/schemas/CallingRulesPatch",
+            "description": "Overrides of the workspace calling rules; an absent or null key inherits. On update the object replaces the stored overrides"
+          },
           "cps": {
             "exclusiveMinimum": 0,
             "format": "double",
@@ -16386,7 +16776,7 @@
             "type": "integer"
           },
           "max_calls_per_day": {
-            "description": "Per person per rolling 24 h; marketing is always 1",
+            "description": "Deprecated and not applied at dial time; use calling_rules.frequency_cap.per_24h",
             "format": "int64",
             "maximum": 3,
             "minimum": 1,
@@ -16693,13 +17083,9 @@
                 "notification.campaign.review_decided",
                 "notification.verification.updated",
                 "billing.spend_limit.alert",
-                "billing.bundle.renewed",
-                "billing.bundle.renewal_failed",
                 "billing.payment.refunded",
                 "number.rental_failed",
                 "notification.billing.spend_limit_alert",
-                "notification.billing.bundle_renewed",
-                "notification.billing.bundle_renewal_failed",
                 "notification.billing.payment_refunded",
                 "notification.number.rental_failed",
                 "booking.created",
@@ -16715,7 +17101,8 @@
                 "call.supervision.ended",
                 "issue.created",
                 "issue.updated",
-                "issue.resolved"
+                "issue.resolved",
+                "call.lookup"
               ],
               "type": "string"
             },
@@ -19469,6 +19856,214 @@
         "x-larynth-sdk": true
       }
     },
+    "/v1/assistants/{id}/caller-lookup": {
+      "delete": {
+        "operationId": "deleteCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "No Content"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:write"
+            ]
+          }
+        ],
+        "summary": "Stop the call-start caller lookup for an agent",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-action": "integrations.manage",
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "admin",
+        "x-larynth-scope": "assistants:write",
+        "x-larynth-sdk": true
+      },
+      "get": {
+        "operationId": "getCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerLookup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:read"
+            ]
+          }
+        ],
+        "summary": "The webhook endpoint an inbound agent asks for caller variables when a call starts",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "assistants:read",
+        "x-larynth-sdk": true
+      },
+      "put": {
+        "operationId": "putCallerLookup",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PutCallerLookupRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallerLookup"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "404": {
+            "$ref": "#/components/responses/Problem404"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "assistants:write"
+            ]
+          }
+        ],
+        "summary": "Ask a webhook endpoint subscribed to call.lookup for caller variables when an inbound call starts",
+        "tags": [
+          "assistants"
+        ],
+        "x-larynth-action": "integrations.manage",
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "admin",
+        "x-larynth-scope": "assistants:write",
+        "x-larynth-sdk": true
+      }
+    },
     "/v1/assistants/{id}/draft": {
       "delete": {
         "operationId": "discardAssistantDraft",
@@ -21853,114 +22448,6 @@
         "x-larynth-sdk": true
       }
     },
-    "/v1/billing/bundle-subscription": {
-      "get": {
-        "operationId": "getBundleSubscription",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BundleSubscription"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem403"
-          },
-          "422": {
-            "$ref": "#/components/responses/Problem422"
-          },
-          "429": {
-            "$ref": "#/components/responses/Problem429"
-          },
-          "500": {
-            "$ref": "#/components/responses/Problem500"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiKey": [
-              "billing:read"
-            ]
-          }
-        ],
-        "summary": "Latest bundle pack, when it ends and credit left per lot",
-        "tags": [
-          "billing"
-        ],
-        "x-larynth-action": "billing.balance.read",
-        "x-larynth-auth": "session_or_api_key",
-        "x-larynth-min-role": "viewer",
-        "x-larynth-scope": "billing:read",
-        "x-larynth-sdk": true
-      }
-    },
-    "/v1/billing/bundles": {
-      "get": {
-        "operationId": "listBundles",
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/BundleList"
-                }
-              }
-            },
-            "description": "OK"
-          },
-          "400": {
-            "$ref": "#/components/responses/Problem400"
-          },
-          "401": {
-            "$ref": "#/components/responses/Problem401"
-          },
-          "403": {
-            "$ref": "#/components/responses/Problem403"
-          },
-          "422": {
-            "$ref": "#/components/responses/Problem422"
-          },
-          "429": {
-            "$ref": "#/components/responses/Problem429"
-          },
-          "500": {
-            "$ref": "#/components/responses/Problem500"
-          }
-        },
-        "security": [
-          {
-            "session": []
-          },
-          {
-            "apiKey": [
-              "billing:read"
-            ]
-          }
-        ],
-        "summary": "One-time prepaid bundle packs on offer; empty while bundles are switched off",
-        "tags": [
-          "billing"
-        ],
-        "x-larynth-action": "billing.balance.read",
-        "x-larynth-auth": "session_or_api_key",
-        "x-larynth-min-role": "viewer",
-        "x-larynth-scope": "billing:read",
-        "x-larynth-sdk": true
-      }
-    },
     "/v1/billing/cost-per-answered-call": {
       "get": {
         "operationId": "getCostPerAnsweredCall",
@@ -22093,9 +22580,7 @@
                 "number_rental",
                 "refund",
                 "adjustment",
-                "review_release",
-                "bundle_purchase",
-                "bundle_conversion"
+                "review_release"
               ],
               "type": "string"
             }
@@ -22109,8 +22594,7 @@
                 "available",
                 "held",
                 "promo_credit",
-                "pending_review",
-                "bundle_credit"
+                "pending_review"
               ],
               "type": "string"
             }
@@ -22284,8 +22768,7 @@
             "schema": {
               "enum": [
                 "top_up",
-                "auto_top_up",
-                "bundle"
+                "auto_top_up"
               ],
               "type": "string"
             }
@@ -22535,7 +23018,6 @@
                 "free_credit",
                 "calls",
                 "numbers",
-                "bundles",
                 "adjustments"
               ],
               "type": "string"
@@ -23313,6 +23795,70 @@
         "x-larynth-sdk": true
       }
     },
+    "/v1/bookings/counts": {
+      "get": {
+        "operationId": "countBookings",
+        "parameters": [
+          {
+            "explode": false,
+            "in": "query",
+            "name": "connection_id",
+            "schema": {
+              "format": "uuid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BookingCounts"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "bookings:read"
+            ]
+          }
+        ],
+        "summary": "Count bookings by state",
+        "tags": [
+          "bookings"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "bookings:read",
+        "x-larynth-sdk": true
+      }
+    },
     "/v1/bookings/{id}": {
       "get": {
         "operationId": "getBooking",
@@ -24038,6 +24584,124 @@
         "x-larynth-sdk": true
       }
     },
+    "/v1/calling-rules": {
+      "get": {
+        "operationId": "getWorkspaceCallingRules",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "compliance:read"
+            ]
+          }
+        ],
+        "summary": "Workspace calling rules, merged over the platform defaults",
+        "tags": [
+          "compliance"
+        ],
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "viewer",
+        "x-larynth-scope": "compliance:read",
+        "x-larynth-sdk": true
+      },
+      "put": {
+        "operationId": "updateWorkspaceCallingRules",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CallingRulesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CallingRules"
+                }
+              }
+            },
+            "description": "OK"
+          },
+          "400": {
+            "$ref": "#/components/responses/Problem400"
+          },
+          "401": {
+            "$ref": "#/components/responses/Problem401"
+          },
+          "403": {
+            "$ref": "#/components/responses/Problem403"
+          },
+          "409": {
+            "$ref": "#/components/responses/Problem409"
+          },
+          "422": {
+            "$ref": "#/components/responses/Problem422"
+          },
+          "429": {
+            "$ref": "#/components/responses/Problem429"
+          },
+          "500": {
+            "$ref": "#/components/responses/Problem500"
+          }
+        },
+        "security": [
+          {
+            "session": []
+          },
+          {
+            "apiKey": [
+              "compliance:write"
+            ]
+          }
+        ],
+        "summary": "Change workspace calling rules; omitted or null keys stay unchanged",
+        "tags": [
+          "compliance"
+        ],
+        "x-larynth-action": "workspace.settings",
+        "x-larynth-auth": "session_or_api_key",
+        "x-larynth-min-role": "admin",
+        "x-larynth-scope": "compliance:write",
+        "x-larynth-sdk": true
+      }
+    },
     "/v1/calls": {
       "get": {
         "operationId": "listCalls",
@@ -24250,6 +24914,61 @@
             "schema": {
               "description": "Caller name, number digits (3 or more), call id prefix and summary words",
               "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words said on the call, from the stored transcript; 3 or more characters",
+            "explode": false,
+            "in": "query",
+            "name": "transcript",
+            "schema": {
+              "description": "Words said on the call, from the stored transcript; 3 or more characters",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Talk time in seconds, at least; unanswered calls are left out",
+            "explode": false,
+            "in": "query",
+            "name": "min_duration_s",
+            "schema": {
+              "description": "Talk time in seconds, at least; unanswered calls are left out",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Talk time in seconds, at most; unanswered calls are left out",
+            "explode": false,
+            "in": "query",
+            "name": "max_duration_s",
+            "schema": {
+              "description": "Talk time in seconds, at most; unanswered calls are left out",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled price in micro-USD, at least",
+            "explode": false,
+            "in": "query",
+            "name": "min_cost",
+            "schema": {
+              "description": "Settled price in micro-USD, at least",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled price in micro-USD, at most",
+            "explode": false,
+            "in": "query",
+            "name": "max_cost",
+            "schema": {
+              "description": "Settled price in micro-USD, at most",
+              "pattern": "^[0-9]{1,12}$",
               "type": "string"
             }
           },
@@ -24604,6 +25323,61 @@
             "schema": {
               "description": "Caller name, number digits (3 or more), call id prefix and summary words",
               "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Words said on the call, from the stored transcript; 3 or more characters",
+            "explode": false,
+            "in": "query",
+            "name": "transcript",
+            "schema": {
+              "description": "Words said on the call, from the stored transcript; 3 or more characters",
+              "maxLength": 200,
+              "type": "string"
+            }
+          },
+          {
+            "description": "Talk time in seconds, at least; unanswered calls are left out",
+            "explode": false,
+            "in": "query",
+            "name": "min_duration_s",
+            "schema": {
+              "description": "Talk time in seconds, at least; unanswered calls are left out",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Talk time in seconds, at most; unanswered calls are left out",
+            "explode": false,
+            "in": "query",
+            "name": "max_duration_s",
+            "schema": {
+              "description": "Talk time in seconds, at most; unanswered calls are left out",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled price in micro-USD, at least",
+            "explode": false,
+            "in": "query",
+            "name": "min_cost",
+            "schema": {
+              "description": "Settled price in micro-USD, at least",
+              "pattern": "^[0-9]{1,12}$",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Settled price in micro-USD, at most",
+            "explode": false,
+            "in": "query",
+            "name": "max_cost",
+            "schema": {
+              "description": "Settled price in micro-USD, at most",
+              "pattern": "^[0-9]{1,12}$",
               "type": "string"
             }
           },
@@ -36540,6 +37314,18 @@
   ],
   "x-larynth-error-codes": [
     {
+      "code": "access_invite_expired",
+      "status": 410,
+      "type": "https://larynth.com/problems/access_invite_expired",
+      "title": "This early access invite has expired or was used"
+    },
+    {
+      "code": "access_invite_required",
+      "status": 403,
+      "type": "https://larynth.com/problems/access_invite_required",
+      "title": "Sign-up needs an early access invite"
+    },
+    {
       "code": "account.sole_owner",
       "status": 409,
       "type": "https://larynth.com/problems/account.sole_owner",
@@ -36618,18 +37404,6 @@
       "title": "Assistant is archived"
     },
     {
-      "code": "assistant.attestation_mismatch",
-      "status": 422,
-      "type": "https://larynth.com/problems/assistant.attestation_mismatch",
-      "title": "Attestation statements do not match the current text"
-    },
-    {
-      "code": "assistant.attestation_required",
-      "status": 422,
-      "type": "https://larynth.com/problems/assistant.attestation_required",
-      "title": "An owner attestation is needed to switch the AI disclosure off"
-    },
-    {
       "code": "assistant.busy",
       "status": 409,
       "type": "https://larynth.com/problems/assistant.busy",
@@ -36639,7 +37413,7 @@
       "code": "assistant.daily_limit",
       "status": 429,
       "type": "https://larynth.com/problems/assistant.daily_limit",
-      "title": "The workspace used today's Assistant turns"
+      "title": "Daily assistant limit reached. Try again tomorrow."
     },
     {
       "code": "assistant.disabled",
@@ -36894,30 +37668,6 @@
       "title": "Auto top-up is not available; top up through checkout"
     },
     {
-      "code": "billing.bundle_exists",
-      "status": 409,
-      "type": "https://larynth.com/problems/billing.bundle_exists",
-      "title": "A bundle is active or its payment is in progress"
-    },
-    {
-      "code": "billing.bundle_not_found",
-      "status": 404,
-      "type": "https://larynth.com/problems/billing.bundle_not_found",
-      "title": "Bundle not found"
-    },
-    {
-      "code": "billing.bundle_renewal_unavailable",
-      "status": 409,
-      "type": "https://larynth.com/problems/billing.bundle_renewal_unavailable",
-      "title": "Bundles are one-time packs and do not renew"
-    },
-    {
-      "code": "billing.bundles_disabled",
-      "status": 409,
-      "type": "https://larynth.com/problems/billing.bundles_disabled",
-      "title": "Bundles are not available yet"
-    },
-    {
       "code": "billing.concurrency_limit",
       "status": 429,
       "type": "https://larynth.com/problems/billing.concurrency_limit",
@@ -37132,12 +37882,6 @@
       "status": 422,
       "type": "https://larynth.com/problems/calls.sort_window",
       "title": "Sorting by duration or price needs a window of 90 days or less"
-    },
-    {
-      "code": "campaign.attestation_required",
-      "status": 422,
-      "type": "https://larynth.com/problems/campaign.attestation_required",
-      "title": "Launch attestation is required"
     },
     {
       "code": "campaign.audience_empty",
@@ -37558,12 +38302,6 @@
       "status": 403,
       "type": "https://larynth.com/problems/member.role_ceiling",
       "title": "Role change exceeds your own role"
-    },
-    {
-      "code": "memory.attestation_required",
-      "status": 422,
-      "type": "https://larynth.com/problems/memory.attestation_required",
-      "title": "Confirm your privacy notice covers caller memory first"
     },
     {
       "code": "memory.health_restricted",
@@ -38004,16 +38742,34 @@
       "title": "Webhook URL not allowed"
     },
     {
+      "code": "widget.agent_not_allowed",
+      "status": 403,
+      "type": "https://larynth.com/problems/widget.agent_not_allowed",
+      "title": "This agent is not available on this widget"
+    },
+    {
       "code": "widget.daily_cap",
       "status": 429,
       "type": "https://larynth.com/problems/widget.daily_cap",
       "title": "The widget has reached its calls for today"
     },
     {
+      "code": "widget.draft_changed",
+      "status": 409,
+      "type": "https://larynth.com/problems/widget.draft_changed",
+      "title": "The draft changed since you opened it; reload and publish again"
+    },
+    {
       "code": "widget.human_check_failed",
       "status": 403,
       "type": "https://larynth.com/problems/widget.human_check_failed",
       "title": "The human check failed"
+    },
+    {
+      "code": "widget.logo_invalid",
+      "status": 422,
+      "type": "https://larynth.com/problems/widget.logo_invalid",
+      "title": "The logo must be a 256 by 256 PNG of at most 256 KB"
     },
     {
       "code": "widget.origin_not_allowed",
