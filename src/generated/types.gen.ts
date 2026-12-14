@@ -463,6 +463,10 @@ export type AssistantDraft = {
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
     /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
+    /**
      * Post-call summary, data extraction and success evaluation
      */
     post_call?: PostCallSettings;
@@ -653,6 +657,10 @@ export type AssistantVersion = {
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
     /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
+    /**
      * Post-call summary, data extraction and success evaluation
      */
     post_call?: PostCallSettings;
@@ -752,6 +760,10 @@ export type AssistantVersionSpec = {
     };
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
+    /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
     /**
      * Post-call summary, data extraction and success evaluation
      */
@@ -894,7 +906,7 @@ export type Balance = {
      */
     low_balance_warning_micro: number | null;
     /**
-     * Free credit (signup and promotions), spent before available funds on browser test and inbound calls
+     * Free credit (signup and promotions), spent before available funds on browser test calls only
      */
     promo_credit_micro: number;
     /**
@@ -962,6 +974,21 @@ export type BookingCaller = {
     e164_masked: string;
     email_masked?: string;
     name?: string;
+};
+
+export type BookingCounts = {
+    /**
+     * bookings whose calendar outcome is unknown
+     */
+    needs_check: number;
+    /**
+     * bookings waiting for the owner's approval
+     */
+    pending_approval: number;
+    /**
+     * confirmed bookings that have not started
+     */
+    upcoming: number;
 };
 
 export type BookingDefaults = {
@@ -1449,7 +1476,7 @@ export type CallHandling = {
      */
     voicemail_detection?: boolean;
     /**
-     * The purpose part of the voicemail; the business name, AI disclosure, callback number and any required opt-out line are added in a fixed template
+     * The purpose part of the voicemail; it is played after the opening line (or the business identification with the AI disclosure) and before the callback number, and telemarketing adds the opt-out line when that calling rule is on
      */
     voicemail_message?: string;
 };
@@ -1612,15 +1639,31 @@ export type CallTurn = {
      * As played; truncated on barge-in
      */
     agent_text?: string;
+    /**
+     * Caller backchannels ignored while the agent spoke
+     */
+    backchannels?: number;
+    /**
+     * After a barge-in candidate, whether the caller took the floor or the agent resumed
+     */
+    barge_outcome?: 'taken' | 'resumed';
     barged_in: boolean;
     created_at: string;
     eot_ms?: number;
     eot_source?: string;
     /**
+     * Filler played in this turn
+     */
+    filler?: 'ttft' | 'dead_air' | 'tool';
+    /**
      * Committed on interim STT text
      */
     from_interim: boolean;
     llm_ttft_ms?: number;
+    /**
+     * Speech end to the first non-filler agent audio
+     */
+    m2e_answer_ms?: number;
     m2e_engine_ms?: number;
     /**
      * Speculative first-chunk TTS outcome
@@ -1628,6 +1671,10 @@ export type CallTurn = {
     spec_tts?: 'none' | 'promoted' | 'discarded' | 'failed';
     speculation?: 'none' | 'promoted' | 'discarded';
     stt_final_ms?: number;
+    /**
+     * Caller speech overlapping agent playout without a barge-in
+     */
+    talkover_ms?: number;
     tts_ttfb_ms?: number;
     turn_index: number;
     user_text?: string;
@@ -1649,6 +1696,30 @@ export type CallerBlockRef = {
     id: string;
 };
 
+export type CallerLookup = {
+    /**
+     * False while the endpoint is disabled; calls then start without lookup variables
+     */
+    active: boolean;
+    /**
+     * False when the agent has no lookup
+     */
+    enabled: boolean;
+    /**
+     * Webhook endpoint that receives call.lookup requests
+     */
+    endpoint_id?: string;
+    /**
+     * Longest wait for the answer; on timeout the call starts without lookup variables
+     */
+    timeout_ms?: number;
+    updated_at?: string;
+    /**
+     * The endpoint's URL
+     */
+    url?: string;
+};
+
 export type CallingRule = {
     ca_preamble: boolean;
     counsel_reviewed: boolean;
@@ -1658,6 +1729,18 @@ export type CallingRule = {
     state: string;
     sunday: 'allowed' | 'banned' | 'limited';
     windows: Array<RuleWindow>;
+};
+
+export type CallingRules = {
+    frequency_cap: FrequencyCapRule;
+    informational: InformationalCallingRules;
+    telemarketing: TelemarketingCallingRules;
+};
+
+export type CallingRulesPatch = {
+    frequency_cap?: FrequencyCapRulePatch;
+    informational?: InformationalCallingRulesPatch;
+    telemarketing?: TelemarketingCallingRulesPatch;
 };
 
 export type CallsNotBilled = {
@@ -1711,6 +1794,14 @@ export type Campaign = {
      * Stop checks only, for list rows
      */
     blockers?: Array<PreflightCheck>;
+    /**
+     * The campaign's stored overrides of the workspace calling rules
+     */
+    calling_rules: CallingRulesPatch;
+    /**
+     * The rules the campaign's calls run under
+     */
+    calling_rules_effective: CallingRules;
     cps: number;
     created_at: string;
     created_by: string;
@@ -1894,7 +1985,7 @@ export type CampaignStats = {
 
 export type CampaignVoicemail = {
     /**
-     * Fixed text with variables, played inside the locked compliance template
+     * Fixed text with variables, played after the opening line and before the callback number
      */
     message?: string;
     /**
@@ -1946,7 +2037,7 @@ export type CatalogModel = {
     /**
      * Same value as latency_source
      */
-    latency_basis?: 'live' | 'lab';
+    latency_basis?: 'live' | 'lab' | 'listed';
     /**
      * When the latency figures were last computed
      */
@@ -1960,9 +2051,9 @@ export type CatalogModel = {
      */
     latency_samples: number;
     /**
-     * live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists
+     * live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists
      */
-    latency_source?: 'live' | 'lab';
+    latency_source?: 'live' | 'lab' | 'listed';
     model_key: string;
     params_schema: {
         [key: string]: unknown;
@@ -1989,6 +2080,10 @@ export type CatalogModel = {
      * Date the vendor retires the model, YYYY-MM-DD; unset when no date is known
      */
     retires_on?: string;
+    /**
+     * TTS and live models: the expressive cues the voice performs; unset when not known
+     */
+    speech_cues?: SpeechCues;
     status: 'enabled' | 'deprecated';
     /**
      * Quality tier the editor shows by default; unset for models listed only under Advanced
@@ -2032,9 +2127,9 @@ export type CatalogVoice = {
      */
     languages: Array<string>;
     /**
-     * Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. Unset when no measurement exists
+     * Inherited from the TTS model. live: our own calls of the last 7 days, written nightly once 50 turns exist. Turns are attributed per call to the single model of each kind the call used; calls that switched models mid-call (fallback) are excluded. lab: our direct probe from a US host, used until live data exists. listed: the vendor's published figure, used only until a lab or live measurement exists. Unset when no figure exists
      */
-    latency_basis?: 'live' | 'lab';
+    latency_basis?: 'live' | 'lab' | 'listed';
     model_id?: string;
     name: string;
     /**
@@ -2456,6 +2551,10 @@ export type CreateCampaignRequest = {
      * Snapshotted into the campaign's contacts at launch
      */
     audience?: Audience;
+    /**
+     * Overrides of the workspace calling rules; an absent or null key inherits. On update the object replaces the stored overrides
+     */
+    calling_rules?: CallingRulesPatch;
     cps?: number;
     end_at?: string;
     /**
@@ -2464,7 +2563,7 @@ export type CreateCampaignRequest = {
     informational_category?: string;
     max_attempts?: number;
     /**
-     * Per person per rolling 24 h; marketing is always 1
+     * Deprecated and not applied at dial time; use calling_rules.frequency_cap.per_24h
      */
     max_calls_per_day?: number;
     max_concurrent?: number;
@@ -2637,7 +2736,7 @@ export type CreateWebhookRequest = {
     /**
      * Event types to deliver, or ["*"] for every event
      */
-    event_types: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
+    event_types: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved' | 'call.lookup'>;
     metadata?: WebhookMetadata;
     url: string;
 };
@@ -2714,9 +2813,17 @@ export type DiffLine = {
 
 export type DisclosureSpec = {
     /**
-     * The inbound AI disclosure; publishing off needs an active owner attestation. Unset is on
+     * Deprecated and ignored: every call opens with the opening line
      */
     inbound_ai?: 'on' | 'off';
+    /**
+     * The first sentence of every call, inbound and outbound, spoken in the agent's voice right before the greeting. Trimmed; empty uses opening_line_default
+     */
+    opening_line?: string;
+    /**
+     * The default opening line for this version's language on an inbound call, following its recording setting; ignored on input
+     */
+    readonly opening_line_default?: string;
 };
 
 export type DncCheck = {
@@ -2990,6 +3097,17 @@ export type FreeRule = {
     };
 };
 
+export type FrequencyCapRule = {
+    /**
+     * Calls per person per rolling 24 hours
+     */
+    per_24h: number;
+};
+
+export type FrequencyCapRulePatch = {
+    per_24h?: number | null;
+};
+
 export type GeneratePracticeTestsInputBody = {
     /**
      * Unset uses the template the agent was set up from, or the general set
@@ -3224,6 +3342,26 @@ export type InboxSnippet = {
 export type InboxUser = {
     name: string;
     user_id: string;
+};
+
+export type InformationalCallingRules = {
+    ca_preamble: boolean;
+    calling_hours: boolean;
+    consent_record: boolean;
+    dnc_registries: boolean;
+    frequency_caps: boolean;
+    machine_message: boolean;
+    sms_consent: boolean;
+};
+
+export type InformationalCallingRulesPatch = {
+    ca_preamble?: boolean | null;
+    calling_hours?: boolean | null;
+    consent_record?: boolean | null;
+    dnc_registries?: boolean | null;
+    frequency_caps?: boolean | null;
+    machine_message?: boolean | null;
+    sms_consent?: boolean | null;
 };
 
 export type InstructionsDiff = {
@@ -3575,7 +3713,7 @@ export type KnowledgeSource = {
 };
 
 export type LatencyPart = {
-    basis?: 'live' | 'lab';
+    basis?: 'live' | 'lab' | 'listed';
     kind: 'stt' | 'llm' | 'tts';
     /**
      * typical_latency_ms of the model; null when no number exists
@@ -3781,6 +3919,10 @@ export type LiveModel = {
      * Empty means the model detects the language itself
      */
     languages: Array<string>;
+    /**
+     * lab: our nightly probe of the model from a US host; listed: the vendor's published figure, used only until a lab measurement exists. Unset when unknown
+     */
+    latency_basis?: 'live' | 'lab' | 'listed';
     model_key: string;
     /**
      * Added to the call-minute rate for this model; 0 when it bills at the normal rate
@@ -3797,7 +3939,7 @@ export type LiveModel = {
      */
     total_micro_per_min: number;
     /**
-     * Typical time to first audio, from the model's catalog hints; unset when unknown
+     * Typical time to the first spoken audio; unset when unknown
      */
     typical_latency_ms?: number;
 };
@@ -3946,6 +4088,17 @@ export type MonthlyStatement = {
 
 export type MonthlyStatementList = {
     data: Array<MonthlyStatement>;
+};
+
+export type NaturalSpeech = {
+    /**
+     * light adds an imperfection to about half of replies and at most one expressive cue; medium adds imperfections to most replies and up to two cues. Unset is off
+     */
+    level?: 'off' | 'light' | 'medium';
+    /**
+     * Say a short thinking phrase such as "Hmm, let me check" before checking something or calling a tool
+     */
+    thinking?: boolean;
 };
 
 export type Number = {
@@ -5020,6 +5173,17 @@ export type PublishResult = {
     publish: AssistantPublish;
 };
 
+export type PutCallerLookupRequest = {
+    /**
+     * A webhook endpoint of this workspace subscribed to call.lookup
+     */
+    endpoint_id: string;
+    /**
+     * Milliseconds to wait for the answer
+     */
+    timeout_ms?: number;
+};
+
 export type Rate = {
     /**
      * premium_model only
@@ -5030,7 +5194,7 @@ export type Rate = {
     effective_from: string;
     effective_to?: string;
     id: string;
-    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check' | 'widget_minute' | 'simulation_attempt';
+    kind: 'call_minute' | 'number_month' | 'number_month_toll_free' | 'transfer_minute' | 'forward_minute' | 'byo_sip_minute' | 'premium_model' | 'premium_voice' | 'branded_call' | 'branded_brand_month' | 'rnd_check' | 'widget_minute' | 'simulation_attempt' | 'toll_free_minute';
     mode?: 'cascade' | 's2s';
     /**
      * Per minute for the *_minute and premium kinds, per month for number_month*, branded_brand_month, per display for branded_call, per number checked for rnd_check, per attempt for simulation_attempt
@@ -5222,9 +5386,9 @@ export type ScriptCheck = {
     reasons: Array<ScriptCheckReason>;
     reviewed_at?: string;
     /**
-     * flagged waits for a Larynth review within 1 business day; inbound keeps working
+     * blocked, rejected and failed stop outbound; failed means the check did not finish and reruns when the agent is published again
      */
-    status: 'pending' | 'passed' | 'flagged' | 'blocked' | 'approved' | 'rejected';
+    status: 'pending' | 'passed' | 'flagged' | 'blocked' | 'approved' | 'rejected' | 'failed';
     version: number;
 };
 
@@ -5248,6 +5412,25 @@ export type SpamAllow = {
     e164: string;
     id: string;
     note?: string;
+};
+
+export type SpeechCues = {
+    /**
+     * Written fillers such as um and uh sound natural
+     */
+    fillers: boolean;
+    /**
+     * Tone lines the voice takes at the start of a reply, as names without brackets
+     */
+    steering?: Array<string>;
+    /**
+     * How the voice's tags are written: square as [laughs], angle as <laugh>; none means words and punctuation only
+     */
+    syntax: 'square' | 'angle' | 'none';
+    /**
+     * Non-verbal and emotion tags the voice performs, as names without brackets
+     */
+    tags: Array<string>;
 };
 
 export type SpendLimits = {
@@ -5329,8 +5512,54 @@ export type TagCount = {
     tag: string;
 };
 
+export type TelemarketingCallingRules = {
+    /**
+     * California preamble on calls to California numbers
+     */
+    ca_preamble: boolean;
+    /**
+     * 8:00-21:00 callee local time, state windows, Sunday and holiday rules; an unknown time zone is not dialed
+     */
+    calling_hours: boolean;
+    /**
+     * A stored consent record is required before dialing
+     */
+    consent_record: boolean;
+    /**
+     * National and state do-not-call registry screening; the internal do-not-call list always applies
+     */
+    dnc_registries: boolean;
+    /**
+     * Per-person caps: frequency_cap.per_24h and state caps
+     */
+    frequency_caps: boolean;
+    /**
+     * Business and callback message left when a machine answers
+     */
+    machine_message: boolean;
+    /**
+     * Opt-out instruction after the opening line and the toll-free opt-out line in voicemail
+     */
+    sales_optout_line: boolean;
+    /**
+     * Same-call SMS consent and hold on an unclear reply
+     */
+    sms_consent: boolean;
+};
+
+export type TelemarketingCallingRulesPatch = {
+    ca_preamble?: boolean | null;
+    calling_hours?: boolean | null;
+    consent_record?: boolean | null;
+    dnc_registries?: boolean | null;
+    frequency_caps?: boolean | null;
+    machine_message?: boolean | null;
+    sales_optout_line?: boolean | null;
+    sms_consent?: boolean | null;
+};
+
 export type TestWebhookRequest = {
-    event_type?: 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved';
+    event_type?: 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved' | 'call.lookup';
 };
 
 export type TimelineCall = {
@@ -5533,6 +5762,10 @@ export type UpdateCampaignRequest = {
      * Snapshotted into the campaign's contacts at launch
      */
     audience?: Audience;
+    /**
+     * Overrides of the workspace calling rules; an absent or null key inherits. On update the object replaces the stored overrides
+     */
+    calling_rules?: CallingRulesPatch;
     cps?: number;
     end_at?: string;
     /**
@@ -5541,7 +5774,7 @@ export type UpdateCampaignRequest = {
     informational_category?: string;
     max_attempts?: number;
     /**
-     * Per person per rolling 24 h; marketing is always 1
+     * Deprecated and not applied at dial time; use calling_rules.frequency_cap.per_24h
      */
     max_calls_per_day?: number;
     max_concurrent?: number;
@@ -5639,7 +5872,7 @@ export type UpdateWebhookRequest = {
     /**
      * Event types to deliver, or ["*"] for every event
      */
-    event_types?: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved'>;
+    event_types?: Array<'*' | 'call.started' | 'call.answered' | 'call.ended' | 'call.analyzed' | 'call.recording.ready' | 'call.transferred' | 'campaign.started' | 'campaign.paused' | 'campaign.completed' | 'campaign.contact.completed' | 'compliance.opt_out' | 'billing.balance.low' | 'billing.top_up.succeeded' | 'billing.auto_top_up.failed' | 'number.provisioned' | 'number.released' | 'notification.call.summary' | 'notification.campaign.completed' | 'notification.campaign.paused' | 'notification.billing.balance_low' | 'notification.billing.top_up_succeeded' | 'notification.billing.auto_top_up_failed' | 'notification.spending_request.created' | 'notification.number.provisioned' | 'notification.number.released' | 'notification.compliance.optout_alert' | 'notification.inbox.callback_waiting' | 'notification.alert.missed_calls_spike' | 'notification.alert.transfers_failing' | 'notification.alert.tool_failing' | 'notification.agent.paused' | 'inbox.item.created' | 'inbox.item.cleared' | 'agent.published' | 'agent.paused' | 'agent.resumed' | 'call.flagged' | 'recording.deleted' | 'caller.blocked' | 'number.routing_changed' | 'notification.campaign.safeguard_paused' | 'notification.campaign.review_decided' | 'notification.verification.updated' | 'billing.spend_limit.alert' | 'billing.bundle.renewed' | 'billing.bundle.renewal_failed' | 'billing.payment.refunded' | 'number.rental_failed' | 'notification.billing.spend_limit_alert' | 'notification.billing.bundle_renewed' | 'notification.billing.bundle_renewal_failed' | 'notification.billing.payment_refunded' | 'notification.number.rental_failed' | 'booking.created' | 'booking.confirmed' | 'booking.cancelled' | 'booking.declined' | 'booking.failed' | 'integration.disconnected' | 'tool.disabled' | 'knowledge.gap.created' | 'call.alert.fired' | 'call.supervision.started' | 'call.supervision.ended' | 'issue.created' | 'issue.updated' | 'issue.resolved' | 'call.lookup'>;
     status?: 'active' | 'disabled';
     url?: string;
 };
@@ -6135,7 +6368,7 @@ export type AssistantDraftWritable = {
     created_at: string;
     created_by: string;
     denoise?: boolean;
-    disclosure?: DisclosureSpec;
+    disclosure?: DisclosureSpecWritable;
     fillers?: Array<string>;
     /**
      * flow agents only; flow.ui is the canvas layout, stored as is (at most 200 KB)
@@ -6182,6 +6415,10 @@ export type AssistantDraftWritable = {
     };
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
+    /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
     /**
      * Post-call summary, data extraction and success evaluation
      */
@@ -6290,7 +6527,7 @@ export type AssistantVersionWritable = {
     created_at: string;
     created_by: string;
     denoise?: boolean;
-    disclosure?: DisclosureSpec;
+    disclosure?: DisclosureSpecWritable;
     fillers?: Array<string>;
     /**
      * flow agents only; flow.ui is the canvas layout, stored as is (at most 200 KB)
@@ -6333,6 +6570,10 @@ export type AssistantVersionWritable = {
     };
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
+    /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
     /**
      * Post-call summary, data extraction and success evaluation
      */
@@ -6395,7 +6636,7 @@ export type AssistantVersionSpecWritable = {
     agent_type?: 'single_prompt' | 'flow';
     call_handling?: CallHandling;
     denoise?: boolean;
-    disclosure?: DisclosureSpec;
+    disclosure?: DisclosureSpecWritable;
     fillers?: Array<string>;
     /**
      * flow agents only; flow.ui is the canvas layout, stored as is (at most 200 KB)
@@ -6433,6 +6674,10 @@ export type AssistantVersionSpecWritable = {
     };
     max_call_seconds?: number;
     mode: 'cascade' | 's2s';
+    /**
+     * Human-sounding delivery: reactions, light imperfections and the voice's own expressive cues. Unset is off
+     */
+    natural_speech?: NaturalSpeech;
     /**
      * Post-call summary, data extraction and success evaluation
      */
@@ -6484,6 +6729,17 @@ export type AssistantVersionSpecWritable = {
     turn_preset?: 'patient' | 'balanced' | 'snappy' | 'custom';
     turn_profile?: TurnProfile;
     vocabulary?: Vocabulary;
+};
+
+export type DisclosureSpecWritable = {
+    /**
+     * Deprecated and ignored: every call opens with the opening line
+     */
+    inbound_ai?: 'on' | 'off';
+    /**
+     * The first sentence of every call, inbound and outbound, spoken in the agent's voice right before the greeting. Trimmed; empty uses opening_line_default
+     */
+    opening_line?: string;
 };
 
 export type NumberWritable = {
@@ -7615,6 +7871,167 @@ export type UpdateAssistantResponses = {
 };
 
 export type UpdateAssistantResponse = UpdateAssistantResponses[keyof UpdateAssistantResponses];
+
+export type DeleteCallerLookupData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/assistants/{id}/caller-lookup';
+};
+
+export type DeleteCallerLookupErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type DeleteCallerLookupError = DeleteCallerLookupErrors[keyof DeleteCallerLookupErrors];
+
+export type DeleteCallerLookupResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteCallerLookupResponse = DeleteCallerLookupResponses[keyof DeleteCallerLookupResponses];
+
+export type GetCallerLookupData = {
+    body?: never;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/assistants/{id}/caller-lookup';
+};
+
+export type GetCallerLookupErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetCallerLookupError = GetCallerLookupErrors[keyof GetCallerLookupErrors];
+
+export type GetCallerLookupResponses = {
+    /**
+     * OK
+     */
+    200: CallerLookup;
+};
+
+export type GetCallerLookupResponse = GetCallerLookupResponses[keyof GetCallerLookupResponses];
+
+export type PutCallerLookupData = {
+    body: PutCallerLookupRequest;
+    path: {
+        id: string;
+    };
+    query?: never;
+    url: '/v1/assistants/{id}/caller-lookup';
+};
+
+export type PutCallerLookupErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Not Found
+     */
+    404: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type PutCallerLookupError = PutCallerLookupErrors[keyof PutCallerLookupErrors];
+
+export type PutCallerLookupResponses = {
+    /**
+     * OK
+     */
+    200: CallerLookup;
+};
+
+export type PutCallerLookupResponse = PutCallerLookupResponses[keyof PutCallerLookupResponses];
 
 export type DiscardAssistantDraftData = {
     body?: never;
@@ -10215,6 +10632,53 @@ export type ListBookingsResponses = {
 
 export type ListBookingsResponse = ListBookingsResponses[keyof ListBookingsResponses];
 
+export type CountBookingsData = {
+    body?: never;
+    path?: never;
+    query?: {
+        connection_id?: string;
+    };
+    url: '/v1/bookings/counts';
+};
+
+export type CountBookingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type CountBookingsError = CountBookingsErrors[keyof CountBookingsErrors];
+
+export type CountBookingsResponses = {
+    /**
+     * OK
+     */
+    200: BookingCounts;
+};
+
+export type CountBookingsResponse = CountBookingsResponses[keyof CountBookingsResponses];
+
 export type GetBookingData = {
     body?: never;
     path: {
@@ -10771,6 +11235,100 @@ export type ListCalendarResourcesResponses = {
 };
 
 export type ListCalendarResourcesResponse = ListCalendarResourcesResponses[keyof ListCalendarResourcesResponses];
+
+export type GetWorkspaceCallingRulesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/v1/calling-rules';
+};
+
+export type GetWorkspaceCallingRulesErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type GetWorkspaceCallingRulesError = GetWorkspaceCallingRulesErrors[keyof GetWorkspaceCallingRulesErrors];
+
+export type GetWorkspaceCallingRulesResponses = {
+    /**
+     * OK
+     */
+    200: CallingRules;
+};
+
+export type GetWorkspaceCallingRulesResponse = GetWorkspaceCallingRulesResponses[keyof GetWorkspaceCallingRulesResponses];
+
+export type UpdateWorkspaceCallingRulesData = {
+    body: CallingRulesPatch;
+    path?: never;
+    query?: never;
+    url: '/v1/calling-rules';
+};
+
+export type UpdateWorkspaceCallingRulesErrors = {
+    /**
+     * Bad Request
+     */
+    400: Problem;
+    /**
+     * Unauthorized
+     */
+    401: Problem;
+    /**
+     * Forbidden
+     */
+    403: Problem;
+    /**
+     * Conflict
+     */
+    409: Problem;
+    /**
+     * Unprocessable Entity
+     */
+    422: Problem;
+    /**
+     * Too Many Requests
+     */
+    429: Problem;
+    /**
+     * Internal Server Error
+     */
+    500: Problem;
+};
+
+export type UpdateWorkspaceCallingRulesError = UpdateWorkspaceCallingRulesErrors[keyof UpdateWorkspaceCallingRulesErrors];
+
+export type UpdateWorkspaceCallingRulesResponses = {
+    /**
+     * OK
+     */
+    200: CallingRules;
+};
+
+export type UpdateWorkspaceCallingRulesResponse = UpdateWorkspaceCallingRulesResponses[keyof UpdateWorkspaceCallingRulesResponses];
 
 export type ListCallsData = {
     body?: never;
